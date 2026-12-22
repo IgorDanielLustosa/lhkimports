@@ -1,0 +1,292 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { QRCodeSVG } from "qrcode.react";
+import { useState } from "react";
+import { Addresses } from "@/components/market/Addresses";
+import { PagedList } from "@/components/market/PagedList";
+import { PageTitle, RequireUser, Shell } from "@/components/market/Shell";
+import {
+  Field,
+  fieldError,
+  Notice,
+  Panel,
+  primaryButton,
+  secondaryButton,
+  Status,
+  Tabs,
+} from "@/components/market/ui";
+import { VerifyEmail } from "@/components/market/VerifyEmail";
+import { api, dateTime, money } from "@/lib/api";
+import { useAction, useApi, type Order, type User } from "@/lib/market";
+
+const TABS = [
+  { id: "pedidos", label: "Pedidos" },
+  { id: "enderecos", label: "Endereços" },
+  { id: "seguranca", label: "Segurança" },
+];
+
+export const Route = createFileRoute("/conta")({
+  validateSearch: (raw: Record<string, unknown>): { aba?: string } => {
+    const tab = TABS.find((item) => item.id === raw["aba"]);
+    return tab ? { aba: tab.id } : {};
+  },
+  head: () => ({
+    meta: [{ title: "Minha conta | LHK Imports" }, { name: "robots", content: "noindex" }],
+  }),
+  component: () => (
+    <Shell>
+      <RequireUser>{(user) => <Account user={user} />}</RequireUser>
+    </Shell>
+  ),
+});
+
+function Account({ user }: { user: User }) {
+  const { aba = "pedidos" } = Route.useSearch();
+  const setTab = Route.useNavigate();
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const logout = useAction(
+    () => api("/sair", { method: "POST" }),
+    () => {
+      client.clear();
+      void navigate({ to: "/" });
+    },
+  );
+  return (
+    <>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PageTitle>Olá, {user.name.split(" ")[0]}</PageTitle>
+        <button type="button" className={secondaryButton} onClick={() => logout.mutate(undefined)}>
+          Sair
+        </button>
+      </div>
+      <Tabs
+        items={TABS}
+        current={aba}
+        onChange={(id) => void setTab({ search: { aba: id }, replace: true })}
+      />
+      {aba === "seguranca" ? (
+        <Security user={user} />
+      ) : aba === "enderecos" ? (
+        <Panel className="max-w-3xl">
+          <Addresses />
+        </Panel>
+      ) : user.email_verified ? (
+        <PagedList<Order> path="/pedidos" empty="Você ainda não fez pedidos.">
+          {(order) => (
+            <Link
+              to="/pedido/$id"
+              params={{ id: order.id }}
+              className="flex flex-wrap items-center justify-between gap-3"
+            >
+              <span>
+                <span className="block text-foreground">
+                  {order.seller_orders
+                    .flatMap((part) => part.items)
+                    .map((item) => item.product_name)
+                    .join(", ")}
+                </span>
+                <span className="text-xs text-muted-foreground">{dateTime(order.created_at)}</span>
+              </span>
+              <span className="flex items-center gap-4">
+                <span>{money(order.total_cents)}</span>
+                <Status value={order.status} />
+              </span>
+            </Link>
+          )}
+        </PagedList>
+      ) : (
+        <VerifyEmail />
+      )}
+    </>
+  );
+}
+
+function Security({ user }: { user: User }) {
+  const password = useAction((body: unknown) =>
+    api<{ message: string }>("/conta/senha", { method: "PUT", body }),
+  );
+  const { data: sessions } = useApi<{
+    data: { device: string; ip: string | null; last_activity: string; current: boolean }[];
+  }>("/conta/sessoes");
+  const endSessions = useAction(() => api("/conta/sessoes", { method: "DELETE" }));
+
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-2">
+      <Mfa active={user.mfa} />
+      <Panel title="Trocar senha">
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            password.mutate(Object.fromEntries(new FormData(form)), {
+              onSuccess: () => form.reset(),
+            });
+          }}
+        >
+          <Field
+            label="Senha atual"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            error={fieldError(password.error, "password")}
+          />
+          <Field
+            label="Nova senha"
+            name="new_password"
+            type="password"
+            autoComplete="new-password"
+            minLength={12}
+            required
+            hint="Pelo menos 12 caracteres."
+            error={fieldError(password.error, "new_password")}
+          />
+          <Field
+            label="Repita a nova senha"
+            name="new_password_confirmation"
+            type="password"
+            autoComplete="new-password"
+            required
+          />
+          {password.data && <Notice>{password.data.message}</Notice>}
+          <button type="submit" className={primaryButton} disabled={password.isPending}>
+            Trocar senha
+          </button>
+        </form>
+      </Panel>
+      <Panel title="Onde sua conta está aberta" className="lg:col-span-2">
+        <ul className="divide-y divide-border text-sm">
+          {sessions?.data.map((session) => (
+            <li key={session.device + session.last_activity} className="py-3">
+              <p className="break-words text-foreground">{session.device}</p>
+              <p className="text-xs text-muted-foreground">
+                {session.current ? "Esta sessão" : dateTime(session.last_activity)} · {session.ip}
+              </p>
+            </li>
+          ))}
+        </ul>
+        {(sessions?.data.length ?? 0) > 1 && (
+          <button
+            type="button"
+            className={`${secondaryButton} mt-4`}
+            onClick={() => endSessions.mutate(undefined)}
+          >
+            Encerrar as outras sessões
+          </button>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+function Mfa({ active }: { active: boolean }) {
+  const [codes, setCodes] = useState<string[]>();
+  const start = useAction(() =>
+    api<{ secret: string; uri: string }>("/conta/mfa", { method: "POST" }),
+  );
+  const confirm = useAction(
+    (code: unknown) =>
+      api<{ recovery_codes: string[] }>("/conta/mfa/confirmar", { method: "POST", body: { code } }),
+    (result) => setCodes(result.recovery_codes),
+  );
+  const disable = useAction(
+    (body: unknown) => api("/conta/mfa/desativar", { method: "POST", body }),
+    () => {
+      setCodes(undefined);
+      start.reset();
+    },
+  );
+
+  return (
+    <Panel title="Verificação em duas etapas">
+      {codes ? (
+        <div className="space-y-4">
+          <Notice>
+            Ativada. Guarde estes códigos em lugar seguro: eles não serão mostrados de novo e cada
+            um funciona uma vez, caso você perca o celular.
+          </Notice>
+          <ul className="grid grid-cols-2 gap-2 font-mono text-sm">
+            {codes.map((code) => (
+              <li key={code}>{code}</li>
+            ))}
+          </ul>
+          <button type="button" className={secondaryButton} onClick={() => setCodes(undefined)}>
+            Já guardei
+          </button>
+        </div>
+      ) : active ? (
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            disable.mutate(Object.fromEntries(new FormData(event.currentTarget)));
+          }}
+        >
+          <p className="text-sm text-muted-foreground">
+            Ativa. Para desativar, informe a senha e um código.
+          </p>
+          <Field
+            label="Senha"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+          <Field label="Código" name="code" autoComplete="one-time-code" required />
+          {disable.error && <Notice tone="error">{disable.error.message}</Notice>}
+          <button type="submit" className={secondaryButton} disabled={disable.isPending}>
+            Desativar
+          </button>
+        </form>
+      ) : start.data ? (
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            confirm.mutate(new FormData(event.currentTarget).get("code"));
+          }}
+        >
+          <p className="text-sm text-muted-foreground">
+            Leia o código com um aplicativo autenticador, como Google Authenticator ou Microsoft
+            Authenticator.
+          </p>
+          <div className="w-fit rounded-xl bg-white p-3">
+            <QRCodeSVG value={start.data.uri} size={176} title="Código QR para o autenticador" />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Ou digite a chave: <span className="font-mono break-all">{start.data.secret}</span>
+          </p>
+          <Field
+            label="Código de 6 dígitos"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="\d{6}"
+            required
+            error={confirm.error?.message}
+          />
+          <button type="submit" className={primaryButton} disabled={confirm.isPending}>
+            Ativar
+          </button>
+        </form>
+      ) : (
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Além da senha, pede um código do seu celular. Protege a conta mesmo se a senha vazar.
+          </p>
+          {start.error && <Notice tone="error">{start.error.message}</Notice>}
+          <button
+            type="button"
+            className={primaryButton}
+            disabled={start.isPending}
+            onClick={() => start.mutate(undefined)}
+          >
+            Configurar
+          </button>
+        </div>
+      )}
+    </Panel>
+  );
+}

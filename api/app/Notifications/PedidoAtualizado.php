@@ -13,6 +13,6 @@ class PedidoAtualizado extends Aviso
 
     public function toMail(): MailMessage
     {
-        return parent::toMail()->action('Ver pedido', config('app.frontend_url').'/conta/pedidos/'.$this->orderId);
+        return parent::toMail()->action('Ver pedido', config('app.frontend_url').'/pedido/'.$this->orderId);
     }
 }

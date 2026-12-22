@@ -6,7 +6,7 @@ import { site } from "@/config/site";
 
 const title = "Política de Privacidade | LHK Imports";
 const description =
-  "Saiba como a LHK Imports trata os dados informados no site e como o atendimento é conduzido pelo WhatsApp, em conformidade com a LGPD.";
+  "Saiba quais dados a LHK Imports coleta, para que são usados e com quem são compartilhados.";
 
 export const Route = createFileRoute("/politica-de-privacidade")({
   component: Privacidade,
@@ -35,39 +35,55 @@ function Privacidade() {
           <section>
             <h2 className="text-lg font-semibold text-foreground">1. Dados coletados</h2>
             <p className="mt-3">
-              O formulário do site coleta apenas nome, WhatsApp e informações do produto desejado
-              (produto, marca/modelo, link, quantidade e observações). Esses dados são utilizados
-              exclusivamente no seu navegador para montar a mensagem enviada ao nosso atendimento no
-              WhatsApp. O site não armazena esses dados em banco de dados nem os envia a serviços de
-              terceiros.
+              Na conta: nome, e-mail e senha, guardada de forma que não pode ser lida. Na compra:
+              endereço, telefone, produtos e valores. Para vender: CPF ou CNPJ, guardado com
+              criptografia. Por segurança, registramos o endereço IP e o navegador usados nos
+              acessos.
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-foreground">2. Atendimento pelo WhatsApp</h2>
+            <h2 className="text-lg font-semibold text-foreground">
+              2. Pedidos sob encomenda pelo WhatsApp
+            </h2>
             <p className="mt-3">
-              Ao clicar em enviar, você é direcionado ao WhatsApp com a mensagem já preenchida. O
-              envio depende da sua confirmação no aplicativo. A partir desse momento, a conversa é
-              regida também pelas políticas do WhatsApp.
+              O formulário de encomenda monta a mensagem no seu navegador e abre o WhatsApp. Esses
+              dados não são guardados pelo site. O envio depende da sua confirmação no aplicativo,
+              que segue as políticas do próprio WhatsApp.
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-foreground">3. Finalidade e base legal</h2>
+            <h2 className="text-lg font-semibold text-foreground">3. Com quem compartilhamos</h2>
             <p className="mt-3">
-              Os dados são tratados para atender à sua solicitação de orçamento e viabilizar o
-              contato, conforme a Lei nº 13.709/2018 (LGPD). Não coletamos dados desnecessários e
-              não utilizamos os dados para finalidades diversas das informadas.
+              A loja que vendeu o produto recebe nome, telefone e endereço para fazer a entrega. O
+              pagamento é feito no Mercado Pago; não recebemos nem guardamos os dados do cartão. Não
+              vendemos dados pessoais.
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-foreground">4. Seus direitos</h2>
+            <h2 className="text-lg font-semibold text-foreground">4. Cookies</h2>
+            <p className="mt-3">
+              Usamos somente cookies necessários para manter você conectado e proteger os
+              formulários. Não usamos cookies de publicidade.
+            </p>
+          </section>
+          <section>
+            <h2 className="text-lg font-semibold text-foreground">5. Finalidade e base legal</h2>
+            <p className="mt-3">
+              Os dados são tratados para criar a conta, processar e entregar pedidos, prevenir
+              fraudes e cumprir obrigações legais, conforme a Lei nº 13.709/2018 (LGPD). Registros
+              de compras podem ser mantidos pelo prazo exigido em lei.
+            </p>
+          </section>
+          <section>
+            <h2 className="text-lg font-semibold text-foreground">6. Seus direitos</h2>
             <p className="mt-3">
               Você pode solicitar confirmação de tratamento, acesso, correção, anonimização ou
-              eliminação dos dados enviados durante o atendimento. Para isso, entre em contato pelo
-              WhatsApp {site.whatsappDisplay}.
+              eliminação dos seus dados, exceto os que a lei nos obriga a manter. Para isso, entre
+              em contato pelo WhatsApp {site.whatsappDisplay}.
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-foreground">5. Dados do controlador</h2>
+            <h2 className="text-lg font-semibold text-foreground">7. Dados do controlador</h2>
             <ul className="mt-3 space-y-1">
               <li>Razão social: {site.legalName || "a ser informado"}</li>
               <li>CNPJ: {site.cnpj || "a ser informado"}</li>

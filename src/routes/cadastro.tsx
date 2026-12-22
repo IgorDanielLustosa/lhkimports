@@ -1,0 +1,93 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageTitle, Shell } from "@/components/market/Shell";
+import { Field, fieldError, Notice, Panel, primaryButton } from "@/components/market/ui";
+import { api } from "@/lib/api";
+import { useAction } from "@/lib/market";
+
+export const Route = createFileRoute("/cadastro")({
+  head: () => ({
+    meta: [{ title: "Criar conta | LHK Imports" }, { name: "robots", content: "noindex" }],
+  }),
+  component: Cadastro,
+});
+
+function Cadastro() {
+  const register = useAction((body: unknown) =>
+    api<{ message: string }>("/cadastro", { method: "POST", body }),
+  );
+
+  return (
+    <Shell>
+      <div className="mx-auto max-w-md">
+        <PageTitle>Criar conta</PageTitle>
+        <Panel>
+          {register.data ? (
+            <Notice>{register.data.message} Confira também a caixa de spam.</Notice>
+          ) : (
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                register.mutate(Object.fromEntries(new FormData(event.currentTarget)));
+              }}
+            >
+              <Field
+                label="Nome"
+                name="name"
+                autoComplete="name"
+                required
+                error={fieldError(register.error, "name")}
+              />
+              <Field
+                label="E-mail"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                error={fieldError(register.error, "email")}
+              />
+              <Field
+                label="Senha"
+                name="password"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                required
+                hint="Pelo menos 12 caracteres. Uma frase funciona bem."
+                error={fieldError(register.error, "password")}
+              />
+              <Field
+                label="Repita a senha"
+                name="password_confirmation"
+                type="password"
+                autoComplete="new-password"
+                required
+              />
+              {register.error && Object.keys(register.error.errors).length === 0 && (
+                <Notice tone="error">{register.error.message}</Notice>
+              )}
+              <button
+                type="submit"
+                disabled={register.isPending}
+                className={`${primaryButton} w-full`}
+              >
+                Criar conta
+              </button>
+              <p className="text-xs text-muted-foreground">
+                Ao criar a conta, você concorda com os{" "}
+                <Link to="/termos-de-uso" className="underline">
+                  Termos de Uso
+                </Link>{" "}
+                e a{" "}
+                <Link to="/politica-de-privacidade" className="underline">
+                  Política de Privacidade
+                </Link>
+                .
+              </p>
+            </form>
+          )}
+        </Panel>
+      </div>
+    </Shell>
+  );
+}

@@ -39,7 +39,7 @@ function Termos() {
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-foreground">2. Solicitações e propostas</h2>
+            <h2 className="text-lg font-semibold text-foreground">2. Encomendas pelo WhatsApp</h2>
             <p className="mt-3">
               O envio de uma solicitação não constitui compra, reserva ou garantia de
               disponibilidade. Preços, prazos, formas de pagamento e condições de entrega são
@@ -47,21 +47,30 @@ function Termos() {
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-foreground">3. Informações do site</h2>
+            <h2 className="text-lg font-semibold text-foreground">3. Compras na loja</h2>
+            <p className="mt-3">
+              Os produtos da loja são vendidos por lojas parceiras, identificadas em cada anúncio. O
+              pedido é confirmado depois da aprovação do pagamento e é cancelado se não for pago no
+              prazo. Compras pela internet podem ser canceladas em até 7 dias após o recebimento,
+              conforme o Código de Defesa do Consumidor. Para isso, fale com o atendimento.
+            </p>
+          </section>
+          <section>
+            <h2 className="text-lg font-semibold text-foreground">4. Informações do site</h2>
             <p className="mt-3">
               As imagens e categorias exibidas são ilustrativas e servem como referência das linhas
               de produtos atendidas. As informações podem ser atualizadas a qualquer momento.
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-foreground">4. Uso adequado</h2>
+            <h2 className="text-lg font-semibold text-foreground">5. Uso adequado</h2>
             <p className="mt-3">
               É vedado utilizar o site para fins ilícitos, enviar conteúdo indevido ou solicitar
               produtos cuja aquisição seja proibida pela legislação brasileira.
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-foreground">5. Contato</h2>
+            <h2 className="text-lg font-semibold text-foreground">6. Contato</h2>
             <p className="mt-3">
               Dúvidas sobre estes termos podem ser encaminhadas pelo WhatsApp {site.whatsappDisplay}
               . Dados da empresa (razão social, CNPJ e endereço) serão informados nesta página

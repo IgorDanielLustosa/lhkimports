@@ -50,9 +50,10 @@ export const site = {
 } as const;
 
 export const nav = [
-  { label: "Início", href: "#inicio" },
-  { label: "Como funciona", href: "#como-funciona" },
-  { label: "Categorias", href: "#categorias" },
-  { label: "Sob encomenda", href: "#sob-encomenda" },
-  { label: "Dúvidas", href: "#duvidas" },
+  { label: "Início", href: "/#inicio" },
+  { label: "Loja", href: "/loja" },
+  { label: "Como funciona", href: "/#como-funciona" },
+  { label: "Categorias", href: "/#categorias" },
+  { label: "Sob encomenda", href: "/#sob-encomenda" },
+  { label: "Dúvidas", href: "/#duvidas" },
 ];

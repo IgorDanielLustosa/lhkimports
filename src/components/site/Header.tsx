@@ -27,7 +27,7 @@ export function Header() {
       )}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8">
-        <a href="#inicio" aria-label={`${site.name} — início`}>
+        <a href="/#inicio" aria-label={`${site.name} — início`}>
           <Logo />
         </a>
 

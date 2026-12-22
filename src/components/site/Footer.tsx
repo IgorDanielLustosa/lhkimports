@@ -6,11 +6,14 @@ import { site } from "@/config/site";
 import { messages, whatsappLink } from "@/lib/whatsapp";
 
 const links = [
-  { label: "Início", href: "#inicio" },
-  { label: "Como funciona", href: "#como-funciona" },
-  { label: "Categorias", href: "#categorias" },
-  { label: "Solicitar produto", href: "#sob-encomenda" },
-  { label: "FAQ", href: "#duvidas" },
+  { label: "Início", href: "/#inicio" },
+  { label: "Loja", href: "/loja" },
+  { label: "Vender", href: "/vender" },
+  { label: "Minha conta", href: "/conta" },
+  { label: "Como funciona", href: "/#como-funciona" },
+  { label: "Categorias", href: "/#categorias" },
+  { label: "Solicitar produto", href: "/#sob-encomenda" },
+  { label: "FAQ", href: "/#duvidas" },
 ];
 
 export function Footer() {

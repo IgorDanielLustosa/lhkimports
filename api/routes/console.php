@@ -1,10 +1,12 @@
 <?php
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-// A hospedagem não permite processos permanentes: o cron esvazia a fila a cada minuto.
-Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3')
-    ->everyMinute()
-    ->withoutOverlapping(5);
+// A hospedagem não permite processos permanentes nem abrir outros processos (proc_open).
+// Por isso os comandos rodam dentro do próprio schedule:run, chamado pelo cron a cada minuto.
+Schedule::call(fn () => Artisan::call('pedidos:expirar'))
+    ->name('pedidos-expirar')->everyMinute()->withoutOverlapping(5);
 
-Schedule::command('pedidos:expirar')->everyMinute()->withoutOverlapping(5);
+Schedule::call(fn () => Artisan::call('queue:work', ['--stop-when-empty' => true, '--max-time' => 50, '--tries' => 3]))
+    ->name('fila')->everyMinute()->withoutOverlapping(5);

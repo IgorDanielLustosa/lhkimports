@@ -1,5 +1,9 @@
 # Histórico de mudanças
 
+## 2026-12-22: compatibilidade com a Hostinger
+
+- Instalação e agendador da API não dependem mais de `proc_open`, que a hospedagem desativa.
+
 ## 2026-12-22: loja na página inicial
 
 - A página inicial agora é a loja, com busca, categorias no topo, banner, filtros ao lado e todos os produtos. `/loja` redireciona para ela.

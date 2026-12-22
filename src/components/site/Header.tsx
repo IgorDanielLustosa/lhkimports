@@ -31,8 +31,8 @@ export function Header() {
           <Logo />
         </a>
 
-        <nav aria-label="Navegação principal" className="hidden lg:block">
-          <ul className="flex items-center gap-9">
+        <nav aria-label="Navegação principal" className="hidden lg:ml-auto lg:block">
+          <ul className="flex items-center gap-5 xl:gap-9">
             {nav.map((item) => (
               <li key={item.href}>
                 <a

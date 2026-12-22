@@ -54,7 +54,8 @@ export function Reveal({
     variant === "scale"
       ? "opacity-0 scale-[0.97]"
       : variant === "mask"
-        ? "opacity-0 translate-y-6 [clip-path:inset(0_0_100%_0)]"
+        ? // Recorte parcial: com 100% o observador nunca detecta o elemento e ele não aparece.
+          "opacity-0 translate-y-6 [clip-path:inset(0_0_70%_0)]"
         : "opacity-0 translate-y-6";
 
   return (

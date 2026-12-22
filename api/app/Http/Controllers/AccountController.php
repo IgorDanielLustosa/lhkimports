@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProfileChangeStatus;
 use App\Enums\Role;
 use App\Notifications\Aviso;
 use App\Services\Audit;
 use App\Services\Mfa;
+use App\Services\ProfileChanges;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -57,11 +59,11 @@ class AccountController extends Controller
         return response()->json(['message' => 'As outras sessões foram encerradas.']);
     }
 
-    public function startMfa(Request $request, Mfa $mfa): JsonResponse
+    public function startMfa(Request $request, Mfa $mfa, ProfileChanges $changes): JsonResponse
     {
         $user = $request->user();
-        // Cliente confirma só o e-mail; as duas etapas são da equipe.
-        abort_unless($user->isStaff(), 403, 'A verificação em duas etapas é só para a equipe da loja.');
+        // Cliente confirma só o e-mail; as duas etapas são da equipe e de quem está ativando um convite.
+        abort_unless($user->isStaff() || $changes->pendingFor($user)?->status === ProfileChangeStatus::PendingMfaSetup, 403, 'A verificação em duas etapas é só para a equipe da loja.');
         abort_if($user->hasMfa(), 409, 'A verificação em duas etapas já está ativa.');
         $user->forceFill(['mfa_secret' => $mfa->newSecret(), 'mfa_last_step' => null])->save();
 
@@ -78,10 +80,25 @@ class AccountController extends Controller
             throw ValidationException::withMessages(['code' => 'Código inválido.']);
         }
 
-        $user->refresh()->forceFill(['mfa_confirmed_at' => now()])->save();
-        $codes = $mfa->newRecoveryCodes($user);
+        $codes = $mfa->enable($user->refresh());
         $this->endOtherSessions($request);
-        Audit::log('mfa.ativado', $user);
+
+        return response()->json(['recovery_codes' => $codes]);
+    }
+
+    /** Troca os códigos de recuperação; os anteriores deixam de valer. */
+    public function renewRecoveryCodes(Request $request, Mfa $mfa): JsonResponse
+    {
+        $this->checkPassword($request);
+        $data = $request->validate(['code' => ['required', 'digits:6']]);
+        $user = $request->user();
+        abort_unless($user->hasMfa(), 409, 'Ative a verificação em duas etapas primeiro.');
+
+        if (! $mfa->verify($user, $data['code'])) {
+            throw ValidationException::withMessages(['code' => 'Código inválido.']);
+        }
+        $codes = $mfa->newRecoveryCodes($user->refresh());
+        Audit::log('mfa.codigos_renovados', $user);
 
         return response()->json(['recovery_codes' => $codes]);
     }
@@ -136,7 +153,7 @@ class AccountController extends Controller
     }
 
     /** Apaga os dados da conta. Pedidos são mantidos pelo prazo legal, ligados a uma conta anônima. */
-    public function destroy(Request $request): JsonResponse
+    public function destroy(Request $request, ProfileChanges $changes): JsonResponse
     {
         $this->checkPassword($request);
         $user = $request->user();
@@ -144,7 +161,8 @@ class AccountController extends Controller
         abort_if($user->orders()->whereNotIn('status', ['entregue', 'cancelado', 'reembolsado'])->exists(), 422,
             'Você tem pedidos em andamento. Conclua-os antes de excluir a conta.');
 
-        DB::transaction(function () use ($user) {
+        DB::transaction(function () use ($user, $changes) {
+            $changes->cancelOpenFor($user);
             $user->addresses()->delete();
             $user->cartItems()->delete();
             $user->favorites()->detach();

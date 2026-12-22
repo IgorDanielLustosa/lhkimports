@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\ShippingMethod;
+use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\Images;
 use App\Services\Inventory;
@@ -28,6 +29,7 @@ class DatabaseSeeder extends Seeder
         $user = function (string $name, string $email, Role $role = Role::Cliente) {
             $user = User::create(['name' => $name, 'email' => $email, 'password' => 'demonstracao-local']);
             $user->forceFill(['email_verified_at' => now(), 'role' => $role])->save();
+            TeamMember::sync($user);
 
             return $user;
         };

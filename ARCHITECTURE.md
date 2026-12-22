@@ -25,6 +25,7 @@ Navegador ──► Site (React, TanStack Start) ── lhkimports.com.br
 | Situação | A equipe só avança o pedido na ordem permitida; o cliente confirma o recebimento | `api/app/Services/OrderFlow.php` |
 | Confirmação de e-mail | Código de 6 dígitos; só o resumo fica guardado | `api/app/Services/EmailCode.php` |
 | Permissão | Toda rota do painel exige uma permissão e a verificação em duas etapas | `api/app/Enums/Role.php` |
+| Mudança de perfil | Mais acesso só depois de convite, código e autenticador; menos acesso na hora | `api/app/Services/ProfileChanges.php` |
 | Histórico | Auditoria, estoque e situação do pedido só recebem registros novos         | `api/app/Models/AppendOnly.php`  |
 
 ## Telas

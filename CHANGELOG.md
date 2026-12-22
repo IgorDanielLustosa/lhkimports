@@ -1,5 +1,16 @@
 # Histórico de mudanças
 
+## 2026-12-22: usuários, equipe e convites
+
+- Painel > Usuários ganhou Editar Perfil, histórico, reenvio e cancelamento de convite. Painel > Equipe mostra quem está ativo e quem já saiu.
+- Dar mais acesso cria um convite. O perfil só muda depois do link (48 horas, uso único), do código por e-mail e do autenticador. Quem já tem autenticador usa o mesmo.
+- Tirar alguém da equipe ou reduzir a função vale na hora e encerra as sessões. A troca entre Dono e Funcionário sempre passa pelo convite.
+- A última conta ativa de Dono não pode ser rebaixada pelo painel. Suspender continua possível, para emergências.
+- Códigos de recuperação podem ser trocados em Minha conta > Segurança.
+- Correção: o login logo depois de redefinir a senha podia não ser reconhecido.
+- Quando uma rede bloqueia o pedido, a tela diz isso em vez de "Você não tem acesso".
+- Tabelas novas: `profile_change_requests` e `team_members`.
+
 ## 2026-12-22: um endereço só
 
 - O navegador passa a usar só `lhkimports.com.br`. O login, os dados e as fotos saem por `/api/…`, que o servidor da loja repassa à API.

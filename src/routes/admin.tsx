@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import { Orders, Requests } from "@/components/admin/Orders";
 import { Pending, Reports } from "@/components/admin/Overview";
 import { PaymentSettings } from "@/components/admin/PaymentSettings";
-import { Audit, Customers, Team } from "@/components/admin/People";
+import { Audit, Customers } from "@/components/admin/People";
 import { Groups, Products, Stock } from "@/components/admin/Products";
 import { Banners, Coupons, Reviews, Shipping } from "@/components/admin/Store";
+import { Team, Users } from "@/components/admin/Users";
 import { RequireUser, Shell } from "@/components/market/Shell";
 import { Notice, Select } from "@/components/market/ui";
 import type { User } from "@/lib/market";
@@ -97,6 +98,12 @@ function AdminPanel({ user }: { user: User }) {
       label: "Pagamentos",
       permission: "pagamentos.configurar",
       view: () => <PaymentSettings />,
+    },
+    {
+      id: "usuarios",
+      label: "Usuários",
+      permission: "usuarios.gerir",
+      view: () => <Users me={user} />,
     },
     {
       id: "equipe",

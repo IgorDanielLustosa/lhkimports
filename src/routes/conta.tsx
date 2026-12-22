@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
+import { MfaQr, RecoveryCodes } from "@/components/account/mfa";
 import { Addresses } from "@/components/market/Addresses";
 import { PagedList } from "@/components/market/PagedList";
 import { ProductGrid } from "@/components/market/ProductGrid";
@@ -18,7 +18,14 @@ import {
 } from "@/components/market/ui";
 import { VerifyEmail } from "@/components/market/VerifyEmail";
 import { api, dateTime, money, orderNumber } from "@/lib/api";
-import { useAction, useApi, type Order, type ProductCard, type User } from "@/lib/market";
+import {
+  useAction,
+  useApi,
+  type Activation,
+  type Order,
+  type ProductCard,
+  type User,
+} from "@/lib/market";
 
 const TABS = [
   { id: "pedidos", label: "Pedidos" },
@@ -47,6 +54,10 @@ function Account({ user }: { user: User }) {
   const setTab = Route.useNavigate();
   const navigate = useNavigate();
   const client = useQueryClient();
+  const { data: pending } = useApi<{ data: Activation | null }>(
+    "/perfil/pendente",
+    user.email_verified,
+  );
   const logout = useAction(
     () => api("/sair", { method: "POST" }),
     () => {
@@ -62,6 +73,16 @@ function Account({ user }: { user: User }) {
           Sair
         </button>
       </div>
+      {pending?.data && pending.data.status !== "pending_invitation" && (
+        <div className="mb-6">
+          <Notice>
+            Falta pouco para ativar seu perfil de {pending.data.to}.{" "}
+            <Link to="/ativar-acesso" className="underline">
+              Continuar a ativação
+            </Link>
+          </Notice>
+        </div>
+      )}
       <Tabs
         items={TABS}
         current={aba}
@@ -256,20 +277,17 @@ function Mfa({ active }: { active: boolean }) {
       start.reset();
     },
   );
+  const renew = useAction(
+    (body: unknown) =>
+      api<{ recovery_codes: string[] }>("/conta/mfa/codigos", { method: "POST", body }),
+    (result) => setCodes(result.recovery_codes),
+  );
 
   return (
     <Panel title="Verificação em duas etapas">
       {codes ? (
         <div className="space-y-4">
-          <Notice>
-            Ativada. Guarde estes códigos em lugar seguro: eles não serão mostrados de novo e cada
-            um funciona uma vez, caso você perca o celular.
-          </Notice>
-          <ul className="grid grid-cols-2 gap-2 font-mono text-sm">
-            {codes.map((code) => (
-              <li key={code}>{code}</li>
-            ))}
-          </ul>
+          <RecoveryCodes codes={codes} />
           <button type="button" className={secondaryButton} onClick={() => setCodes(undefined)}>
             Já guardei
           </button>
@@ -279,11 +297,16 @@ function Mfa({ active }: { active: boolean }) {
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            disable.mutate(Object.fromEntries(new FormData(event.currentTarget)));
+            const body = Object.fromEntries(new FormData(event.currentTarget));
+            const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement;
+            disable.reset();
+            renew.reset();
+            (submitter.value === "desativar" ? disable : renew).mutate(body);
           }}
         >
           <p className="text-sm text-muted-foreground">
-            Ativa. Para desativar, informe a senha e um código.
+            Ativa. Para trocar os códigos de recuperação ou desativar, informe a senha e o código do
+            aplicativo.
           </p>
           <Field
             label="Senha"
@@ -293,10 +316,27 @@ function Mfa({ active }: { active: boolean }) {
             required
           />
           <Field label="Código" name="code" autoComplete="one-time-code" required />
-          {disable.error && <Notice tone="error">{disable.error.message}</Notice>}
-          <button type="submit" className={secondaryButton} disabled={disable.isPending}>
-            Desativar
-          </button>
+          {(disable.error ?? renew.error) && (
+            <Notice tone="error">{(disable.error ?? renew.error)?.message}</Notice>
+          )}
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="submit"
+              value="codigos"
+              className={primaryButton}
+              disabled={renew.isPending}
+            >
+              Gerar novos códigos
+            </button>
+            <button
+              type="submit"
+              value="desativar"
+              className={secondaryButton}
+              disabled={disable.isPending}
+            >
+              Desativar
+            </button>
+          </div>
         </form>
       ) : start.data ? (
         <form
@@ -306,16 +346,7 @@ function Mfa({ active }: { active: boolean }) {
             confirm.mutate(new FormData(event.currentTarget).get("code"));
           }}
         >
-          <p className="text-sm text-muted-foreground">
-            Leia o código com um aplicativo autenticador, como Google Authenticator ou Microsoft
-            Authenticator.
-          </p>
-          <div className="w-fit rounded-xl bg-white p-3">
-            <QRCodeSVG value={start.data.uri} size={176} title="Código QR para o autenticador" />
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Ou digite a chave: <span className="font-mono break-all">{start.data.secret}</span>
-          </p>
+          <MfaQr {...start.data} />
           <Field
             label="Código de 6 dígitos"
             name="code"

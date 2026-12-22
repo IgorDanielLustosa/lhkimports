@@ -58,6 +58,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', fn (Request $request) => $request->is('v1/catalogo/*')
             ? Limit::perMinute(1200)->by('catalogo:'.$request->ip())
             : Limit::perMinute(120)->by('api:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('perfil', fn (Request $request) => Limit::perMinute(20)->by('perfil:'.$request->ip()));
         RateLimiter::for('sensivel', fn (Request $request) => Limit::perMinute(10)->by('sensivel:'.$request->ip()));
     }
 }

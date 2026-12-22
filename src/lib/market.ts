@@ -10,6 +10,13 @@ export type User = {
   role: string;
   permissions: string[];
 };
+/** Mudança de perfil que a pessoa convidada está ativando. */
+export type Activation = {
+  from: string;
+  to: string;
+  status: "pending_invitation" | "pending_email_verification" | "pending_mfa_setup";
+  expires_at: string;
+};
 export type Category = { id: number; parent_id: number | null; name: string; slug: string };
 export type Brand = { id: number; name: string; slug: string };
 export type Banner = {

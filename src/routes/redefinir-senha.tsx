@@ -10,7 +10,7 @@ export const Route = createFileRoute("/redefinir-senha")({
     meta: [
       { title: "Nova senha | LHK Imports" },
       { name: "robots", content: "noindex" },
-      { name: "referrer", content: "no-referrer" },
+      { name: "referrer", content: "same-origin" },
     ],
   }),
   component: Redefinir,

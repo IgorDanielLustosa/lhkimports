@@ -28,6 +28,7 @@ Referência obrigatória para todo módulo. Base: OWASP ASVS 5.0 nível 2, OWASP
 | Auditoria de dependências e testes no CI | Implementado | `.github/workflows/ci.yml` |
 | Login, confirmação de e-mail, recuperação, MFA | Implementado | `AuthTest` |
 | Perfis, permissões e trilha de auditoria | Implementado; a trilha é protegida na aplicação, não no banco | `AuthTest` |
+| Convite, ativação e desligamento da equipe | Implementado | `PerfilTest` |
 | Isolamento entre clientes | Implementado | `LojaTest` |
 | Permissão em toda rota do painel | Implementado | `LojaTest` |
 | Exportação sem dados pessoais e sem fórmulas executáveis | Implementado | `LojaTest` |

@@ -21,6 +21,27 @@ export function Failure({ error }: { error: { message: string } | null }) {
   ) : null;
 }
 
+const EVENTS: Record<string, string> = {
+  "perfil.solicitado": "Mudança de perfil pedida",
+  "perfil.convite_enviado": "Convite enviado",
+  "perfil.convite_falhou": "Falha ao enviar o convite",
+  "perfil.convite_reenviado": "Novo convite gerado",
+  "perfil.convite_confirmado": "Convite confirmado pela pessoa",
+  "perfil.email_verificado": "E-mail verificado",
+  "perfil.mfa_configurado": "Autenticador configurado",
+  "perfil.mfa_validado": "Autenticador validado",
+  "perfil.ativado": "Novo perfil ativado",
+  "perfil.alterado": "Perfil alterado na hora",
+  "perfil.cancelado": "Solicitação cancelada",
+  "perfil.expirado": "Convite vencido",
+  "sessoes.revogadas": "Sessões encerradas",
+  "usuario.alterado": "Conta suspensa ou reativada",
+  "mfa.ativado": "Duas etapas ativada",
+  "mfa.desativado": "Duas etapas desativada",
+  "mfa.codigos_renovados": "Códigos de recuperação trocados",
+};
+export const eventLabel = (action: string) => EVENTS[action] ?? action;
+
 /** Lista paginada com busca. */
 export function SearchList<T extends { id: number | string }>({
   path,
@@ -49,7 +70,11 @@ export function SearchList<T extends { id: number | string }>({
           Buscar
         </button>
       </form>
-      <PagedList<T> key={search} path={`${path}?busca=${encodeURIComponent(search)}`} empty={empty}>
+      <PagedList<T>
+        key={path + search}
+        path={`${path}${path.includes("?") ? "&" : "?"}busca=${encodeURIComponent(search)}`}
+        empty={empty}
+      >
         {children}
       </PagedList>
     </>

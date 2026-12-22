@@ -23,10 +23,14 @@ const FALLBACK: Record<number, string> = {
   0: "Este serviço não está disponível agora. Tente de novo em alguns minutos.",
   401: "Entre na sua conta para continuar.",
   403: "Você não tem acesso a esta área.",
+  410: "Este link não vale mais.",
   404: "Não encontrado.",
   419: "Sua sessão expirou. Atualize a página.",
   429: "Muitas tentativas. Aguarde um pouco e tente de novo.",
 };
+
+const BLOCKED =
+  "A rede em que você está bloqueou este pedido antes de chegar à loja. Tente por outra internet, como a do celular.";
 
 type Options = { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown };
 
@@ -63,6 +67,8 @@ export async function api<T>(path: string, { method = "GET", body }: Options = {
 
     const data: unknown = await response.json().catch(() => null);
     if (!response.ok) {
+      // A API sempre explica o 403. Sem explicação, a recusa veio de algo no caminho.
+      if (response.status === 403 && data === null) throw new ApiError(BLOCKED, 403);
       const error = (data ?? {}) as { message?: string; errors?: Record<string, string[]> };
       const first = error.errors && Object.values(error.errors)[0]?.[0];
       const message =
@@ -71,8 +77,9 @@ export async function api<T>(path: string, { method = "GET", body }: Options = {
           ? "Ocorreu um erro do nosso lado. Tente novamente."
           : response.status === 403 && error.message && !error.message.startsWith("Your email")
             ? error.message
-            : response.status === 422 || response.status === 409 || response.status === 503
-              ? error.message
+            : [409, 410, 422, 503].includes(response.status) ||
+                (response.status === 429 && !error.message?.startsWith("Too Many"))
+              ? (error.message ?? FALLBACK[response.status])
               : FALLBACK[response.status]);
       throw new ApiError(message || "Não foi possível concluir.", response.status, error.errors);
     }

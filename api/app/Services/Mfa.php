@@ -50,6 +50,19 @@ class Mfa
         });
     }
 
+    /**
+     * Liga a proteção depois que o primeiro código foi conferido.
+     *
+     * @return list<string>
+     */
+    public function enable(User $user): array
+    {
+        $user->forceFill(['mfa_confirmed_at' => now()])->save();
+        Audit::log('mfa.ativado', $user);
+
+        return $this->newRecoveryCodes($user);
+    }
+
     /** @return list<string> Códigos em texto, mostrados uma única vez. */
     public function newRecoveryCodes(User $user): array
     {

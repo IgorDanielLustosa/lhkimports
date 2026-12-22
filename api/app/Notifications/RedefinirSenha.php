@@ -24,7 +24,7 @@ class RedefinirSenha extends Notification implements ShouldBeEncrypted, ShouldQu
         // Após o "#", o token não chega a servidores nem a históricos de acesso.
         $url = config('app.frontend_url').'/redefinir-senha#'.http_build_query(['token' => $this->token, 'email' => $notifiable->email]);
 
-        return (new MailMessage)->subject('Redefinição de senha')->greeting('Olá!')
+        return (new MailMessage)->subject('Redefinição de senha')->greeting($notifiable->greeting())
             ->line('Recebemos um pedido para redefinir sua senha.')
             ->action('Criar nova senha', $url)
             ->line('O link vale por 60 minutos e só funciona uma vez. Se não foi você, ignore esta mensagem.')

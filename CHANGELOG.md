@@ -1,5 +1,10 @@
 # Histórico de mudanças
 
+## 2026-12-22: e-mails com a logo e o nome
+
+- Todos os e-mails têm a logo no topo, nas cores da loja, e chamam a pessoa pelo primeiro nome.
+- O nome entra só com letras, para um cadastro falso não levar links nem propaganda dentro do e-mail.
+
 ## 2026-12-22: telefone, CPF e CEP do cliente
 
 - Cadastro e Minha conta > Meus dados aceitam telefone e CPF, os dois opcionais. O CPF passa pela conta dos dígitos verificadores e o telefone, pelo formato. A única confirmação obrigatória continua sendo a do e-mail.

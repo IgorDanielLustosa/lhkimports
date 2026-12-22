@@ -115,4 +115,10 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    // Só o cabeçalho e as cores são próprios; o resto vem do modelo padrão do Laravel.
+    'markdown' => [
+        'theme' => 'lhk',
+        'paths' => [resource_path('views/vendor/mail')],
+    ],
+
 ];

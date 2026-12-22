@@ -21,7 +21,7 @@ class ConviteDePerfil extends Notification
     {
         // Após o "#", o token não chega a servidores nem a históricos de acesso.
         return (new MailMessage)->subject('Confirmação de alteração de perfil da sua conta')
-            ->greeting('Olá, '.$notifiable->name.'.')
+            ->greeting($notifiable->greeting())
             ->line('Foi solicitada uma alteração no perfil da sua conta em nossa plataforma.')
             ->line('Perfil atual: **'.$this->from->label().'**')
             ->line('Novo perfil: **'.$this->to->label().'**')

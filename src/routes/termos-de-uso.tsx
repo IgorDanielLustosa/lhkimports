@@ -17,9 +17,9 @@ export const Route = createFileRoute("/termos-de-uso")({
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "article" },
-      { property: "og:url", content: "/termos-de-uso" },
+      { property: "og:url", content: `${site.url}/termos-de-uso` },
     ],
-    links: [{ rel: "canonical", href: "/termos-de-uso" }],
+    links: [{ rel: "canonical", href: `${site.url}/termos-de-uso` }],
   }),
 });
 

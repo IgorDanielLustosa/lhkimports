@@ -5,6 +5,8 @@
 
 export const site = {
   name: "LHK Imports",
+  /** Endereço público, sem barra no final. */
+  url: "https://lhkimports.com.br",
   legalName: "", // TODO: preencher razão social
   cnpj: "", // TODO: preencher CNPJ
   email: "", // TODO: preencher e-mail de contato

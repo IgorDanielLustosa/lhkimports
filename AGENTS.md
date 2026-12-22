@@ -1,10 +1,6 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+# Orientações para agentes
+
+- A `master` publica direto em produção. Nunca envie nada para ela sem aprovação do proprietário.
+- Não reescreva histórico já enviado.
+- Antes de concluir: `npm run lint`, `npm run typecheck`, `npm test` e `npm run build`.
+- Nunca coloque segredos no código nem em variáveis `VITE_*`, que vão para o navegador.

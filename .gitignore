@@ -1,3 +1,29 @@
+# Dependências e saídas de build
 node_modules/
 dist/
+.output/
+.nitro/
+.wrangler/
+.vinxi/
+.tanstack/
+*.local
+
+# Segredos: nunca versionar
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dumps e backups
+*.sql
+*.sql.gz
+*.dump
+*.bak
+
+# Logs, editor e sistema
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store

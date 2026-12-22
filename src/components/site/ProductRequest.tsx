@@ -90,7 +90,7 @@ export function ProductRequest() {
       "",
       "Gostaria de receber informações e orçamento.",
     ]
-      .filter(Boolean)
+      .filter((line) => line !== null)
       .join("\n");
 
     // Nenhum dado é armazenado ou enviado a terceiros: a mensagem é montada
@@ -138,7 +138,7 @@ export function ProductRequest() {
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {fileName
-                    ? `Selecionado: ${fileName}`
+                    ? `Selecionado: ${fileName}. Lembre-se de anexar a foto na conversa do WhatsApp.`
                     : "A imagem é anexada por você diretamente na conversa do WhatsApp."}
                 </span>
               </label>

@@ -1,5 +1,14 @@
 # Histórico de mudanças
 
+## 2026-12-22: loja na página inicial
+
+- A página inicial agora é a loja, com busca, categorias no topo, banner, filtros ao lado e todos os produtos. `/loja` redireciona para ela.
+- Removidos a página de apresentação e o formulário de encomenda. Só se compra o que está cadastrado.
+- Filtros novos: várias marcas, avaliação e ofertas. Ordenação por destaques e mais vendidos.
+- Produto com uma única opção pode ir para o carrinho direto da lista.
+- Um cupom pode ser anunciado no topo do site.
+- Visual claro com topo em grafite. Saíram as fotos que mostravam produtos de outras marcas.
+
 ## 2026-12-22: loja própria
 
 O marketplace deu lugar a uma loja de uma única empresa.

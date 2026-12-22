@@ -6,19 +6,16 @@ import { site } from "@/config/site";
 import { messages, whatsappLink } from "@/lib/whatsapp";
 
 const links = [
-  { label: "Início", href: "/#inicio" },
-  { label: "Loja", href: "/loja" },
+  { label: "Todos os produtos", href: "/" },
+  { label: "Ofertas", href: "/?ofertas=1" },
   { label: "Minha conta", href: "/conta" },
-  { label: "Como funciona", href: "/#como-funciona" },
-  { label: "Categorias", href: "/#categorias" },
-  { label: "Solicitar produto", href: "/#sob-encomenda" },
-  { label: "FAQ", href: "/#duvidas" },
+  { label: "Carrinho", href: "/carrinho" },
 ];
 
 export function Footer() {
   return (
-    <footer className="border-t border-border bg-card/40">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-8 lg:grid-cols-4">
+    <footer className="on-dark">
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-12 sm:px-8 lg:grid-cols-4">
         <div className="lg:col-span-2">
           <Logo />
           <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground">
@@ -30,7 +27,7 @@ export function Footer() {
         </div>
 
         <nav aria-label="Links do site">
-          <h2 className="text-xs tracking-[0.28em] text-gold/90 uppercase">Site</h2>
+          <h2 className="text-xs tracking-[0.28em] text-gold/90 uppercase">Loja</h2>
           <ul className="mt-5 space-y-3 text-sm">
             {links.map((item) => (
               <li key={item.href}>
@@ -85,8 +82,7 @@ export function Footer() {
 
       <div className="border-t border-border">
         <div className="mx-auto max-w-7xl px-5 py-6 text-xs text-muted-foreground sm:px-8">
-          © {new Date().getFullYear()} {site.name}. Compras sob encomenda com atendimento
-          personalizado.
+          © {new Date().getFullYear()} {site.name}.
         </div>
       </div>
     </footer>

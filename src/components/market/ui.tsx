@@ -9,10 +9,10 @@ import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
-  "w-full rounded-xl border border-input bg-background/60 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40";
+  "w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-gold focus:outline-none focus-visible:ring-2 focus-visible:ring-gold/40";
 
 export const primaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gold-deep via-gold-soft to-gold px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-[image:var(--gradient-gold)] px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const secondaryButton =
   "inline-flex items-center justify-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:border-gold/60 hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50";
@@ -40,7 +40,7 @@ export function Field({ label, hint, error, className, ...input }: FieldProps) {
       {(error || hint) && (
         <p
           id={`${id}-info`}
-          className={cn("mt-1.5 text-xs", error ? "text-red-400" : "text-muted-foreground")}
+          className={cn("mt-1.5 text-xs", error ? "text-destructive" : "text-muted-foreground")}
         >
           {error || hint}
         </p>
@@ -106,7 +106,7 @@ export function Notice({
       className={cn(
         "rounded-xl border px-4 py-3 text-sm",
         tone === "error"
-          ? "border-red-400/40 bg-red-400/10 text-red-200"
+          ? "border-destructive/40 bg-destructive/5 text-destructive"
           : "border-gold/30 bg-accent/50 text-foreground",
       )}
     >
@@ -162,9 +162,9 @@ export function Status({ value }: { value: string }) {
     <span
       className={cn(
         "inline-block shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium whitespace-nowrap",
-        tone === "ok" && "border-emerald-400/40 text-emerald-300",
+        tone === "ok" && "border-success/40 text-success",
         tone === "wait" && "border-gold/40 text-gold",
-        tone === "bad" && "border-red-400/40 text-red-300",
+        tone === "bad" && "border-destructive/40 text-destructive",
       )}
     >
       {statusLabel(value)}

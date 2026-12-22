@@ -1,95 +1,182 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { Search, ShoppingCart, UserRound } from "lucide-react";
-import type { ReactNode } from "react";
+import { getRouteApi, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { Heart, Search, ShoppingCart, UserRound, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { Footer } from "@/components/site/Footer";
 import { Logo } from "@/components/site/Logo";
-import { useCart, useUser, type User } from "@/lib/market";
+import { money } from "@/lib/api";
+import { useCart, useUser, type AnnouncedCoupon, type User } from "@/lib/market";
 import { cn } from "@/lib/utils";
 import { PasswordGate } from "./PasswordGate";
 import { Notice, primaryButton } from "./ui";
 
+const root = getRouteApi("__root__");
+
 export function Shell({
   children,
-  search = "",
+  banner,
   footer = true,
 }: {
   children: ReactNode;
-  search?: string;
+  /** Faixa de largura total, logo abaixo do topo. */
+  banner?: ReactNode;
+  /** O painel usa a página sem categorias, cupom e rodapé. */
   footer?: boolean;
 }) {
   const { data: user } = useUser();
   const { data: cart } = useCart();
   const navigate = useNavigate();
+  const { coupon } = root.useLoaderData();
+  const { busca = "" }: { busca?: string } = useSearch({ strict: false });
   const count = cart?.items.reduce((sum, i) => sum + i.quantity, 0) ?? 0;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3 sm:px-8">
+      {footer && coupon && <CouponStrip coupon={coupon} />}
+      <header className="on-dark sticky top-0 z-40">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-3 sm:px-8">
           <Link to="/" aria-label="LHK Imports, início">
             <Logo />
           </Link>
           <form
             role="search"
-            className="order-last flex w-full items-center gap-2 rounded-full border border-input px-4 focus-within:border-gold md:order-none md:w-auto md:flex-1"
+            className="order-last flex w-full overflow-hidden rounded-lg bg-white focus-within:ring-2 focus-within:ring-primary md:order-none md:w-auto md:flex-1"
             onSubmit={(event) => {
               event.preventDefault();
-              const busca = String(new FormData(event.currentTarget).get("busca") ?? "").trim();
-              void navigate({ to: "/loja", search: busca ? { busca } : {} });
+              const text = String(new FormData(event.currentTarget).get("busca") ?? "").trim();
+              void navigate({ to: "/", search: text ? { busca: text } : {} });
             }}
           >
-            <Search className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
             <input
-              key={search}
+              key={busca}
               name="busca"
               type="search"
-              defaultValue={search}
+              defaultValue={busca}
               maxLength={80}
               aria-label="Buscar produtos"
-              placeholder="Buscar produtos e marcas"
-              className="w-full bg-transparent py-2.5 text-sm outline-none placeholder:text-muted-foreground"
+              placeholder="Busque por produto ou marca"
+              className="w-full bg-transparent px-4 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-500"
             />
+            <button
+              type="submit"
+              aria-label="Buscar"
+              className="bg-primary px-4 text-primary-foreground hover:opacity-90"
+            >
+              <Search className="h-5 w-5" aria-hidden="true" />
+            </button>
           </form>
-          <nav
-            aria-label="Principal"
-            className="ml-auto flex items-center gap-4 text-sm text-muted-foreground sm:gap-5"
-          >
-            <Link to="/loja" className="hidden hover:text-foreground sm:block">
-              Loja
-            </Link>
+          <nav aria-label="Principal" className="ml-auto flex items-center gap-3 text-sm sm:gap-5">
             {user && user.permissions.length > 0 && (
-              <Link to="/admin" className="hover:text-foreground">
+              <Link to="/admin" className="hover:text-gold">
                 Painel
               </Link>
             )}
             <Link
               to={user ? "/conta" : "/entrar"}
-              className="flex items-center gap-2 py-2 hover:text-foreground"
+              className="flex items-center gap-2 py-2 hover:text-gold"
             >
               <UserRound className="h-5 w-5" aria-hidden="true" />
               <span className={cn("max-w-24 truncate", user && "sr-only sm:not-sr-only")}>
                 {user ? user.name.split(" ")[0] : "Entrar"}
               </span>
             </Link>
+            {user && (
+              <Link
+                to="/conta"
+                search={{ aba: "favoritos" }}
+                aria-label="Favoritos"
+                className="hidden p-2 hover:text-gold sm:block"
+              >
+                <Heart className="h-5 w-5" aria-hidden="true" />
+              </Link>
+            )}
             <Link
               to="/carrinho"
               aria-label={`Carrinho, ${count} ${count === 1 ? "item" : "itens"}`}
-              className="relative p-2 hover:text-foreground"
+              className="relative p-2 hover:text-gold"
             >
               <ShoppingCart className="h-5 w-5" aria-hidden="true" />
               {count > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-gold px-1 text-center text-xs font-semibold text-primary-foreground">
+                <span className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-xs font-semibold text-primary-foreground">
                   {count}
                 </span>
               )}
             </Link>
           </nav>
         </div>
+        {footer && <CategoryNav />}
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8 sm:py-10">{children}</main>
+      {banner}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-8">{children}</main>
       {footer && <Footer />}
       <PasswordGate />
     </div>
+  );
+}
+
+/** Categorias principais em todas as páginas da loja. */
+function CategoryNav() {
+  const { categories } = root.useLoaderData();
+  const { categoria, ofertas }: { categoria?: string; ofertas?: 1 } = useSearch({ strict: false });
+  if (categories.length === 0) return null;
+  const current = categories.find((category) => category.slug === categoria);
+  const item = (active: boolean) =>
+    cn(
+      "block border-b-2 px-3 py-2.5 text-sm whitespace-nowrap transition-colors",
+      active ? "border-gold text-gold" : "border-transparent hover:text-gold",
+    );
+  return (
+    <nav aria-label="Categorias" className="border-t border-border">
+      <ul className="mx-auto flex max-w-7xl overflow-x-auto px-1 sm:px-5">
+        <li>
+          <Link to="/" search={{ ofertas: 1 }} className={item(Boolean(ofertas))}>
+            Ofertas
+          </Link>
+        </li>
+        {categories
+          .filter((category) => category.parent_id === null)
+          .map((category) => (
+            <li key={category.id}>
+              <Link
+                to="/"
+                search={{ categoria: category.slug }}
+                className={item(category.id === (current?.parent_id ?? current?.id))}
+              >
+                {category.name}
+              </Link>
+            </li>
+          ))}
+      </ul>
+    </nav>
+  );
+}
+
+function CouponStrip({ coupon }: { coupon: AnnouncedCoupon }) {
+  const [open, setOpen] = useState(true);
+  if (!open) return null;
+  const benefit =
+    coupon.type === "percentual"
+      ? `${coupon.value}% de desconto`
+      : coupon.type === "valor"
+        ? `${money(coupon.value)} de desconto`
+        : "entrega grátis";
+  return (
+    <aside
+      aria-label="Cupom"
+      className="flex items-center justify-center gap-3 bg-primary px-4 py-1.5 text-sm text-primary-foreground"
+    >
+      <p>
+        Cupom <strong className="font-mono">{coupon.code}</strong>: {benefit}
+        {coupon.min_items_cents > 0 && ` em compras a partir de ${money(coupon.min_items_cents)}`}
+      </p>
+      <button
+        type="button"
+        aria-label="Fechar aviso"
+        onClick={() => setOpen(false)}
+        className="p-1"
+      >
+        <X className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </aside>
   );
 }
 

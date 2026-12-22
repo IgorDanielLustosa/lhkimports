@@ -24,7 +24,7 @@ export function Totals({
         </dd>
       </div>
       {cart.discount_cents > 0 && (
-        <div className="flex justify-between text-emerald-300">
+        <div className="flex justify-between text-success">
           <dt>Desconto</dt>
           <dd>-{money(cart.discount_cents)}</dd>
         </div>

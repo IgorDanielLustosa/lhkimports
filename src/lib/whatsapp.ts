@@ -12,19 +12,6 @@ export function sanitizeText(value: string, maxLength = 500): string {
   );
 }
 
-/** Aceita apenas http/https para evitar esquemas perigosos (javascript:, data:). */
-export function sanitizeUrl(value: string, maxLength = 500): string {
-  const clean = sanitizeText(value, maxLength);
-  if (!clean) return "";
-  try {
-    const url = new URL(clean.startsWith("http") ? clean : `https://${clean}`);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
-    return url.toString();
-  } catch {
-    return "";
-  }
-}
-
 /** Limpa cada linha, mas preserva as quebras de linha da mensagem. */
 function sanitizeMessage(value: string, maxLength: number): string {
   return value
@@ -40,12 +27,5 @@ export function whatsappLink(message: string): string {
 }
 
 export const messages = {
-  general: "Olá! Vim pelo site e gostaria de fazer uma encomenda.",
-  specialist: "Olá! Vim pelo site e gostaria de falar com um especialista sobre uma encomenda.",
-  quote: "Olá! Gostaria de solicitar um orçamento para um produto sob encomenda.",
-  recommendation: "Olá! Preciso de ajuda para encontrar um produto.",
-  product: (produto: string) =>
-    `Olá! Vim pelo site e gostaria de solicitar um produto. Produto: ${sanitizeText(produto, 120)}.`,
-  category: (categoria: string) =>
-    `Olá! Vim pelo site e gostaria de solicitar um produto da categoria ${sanitizeText(categoria, 60)}.`,
+  general: "Olá! Vim pelo site da LHK Imports e preciso de ajuda.",
 };

@@ -1,7 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Footer } from "@/components/site/Footer";
-import { Header } from "@/components/site/Header";
-import { WhatsAppButton } from "@/components/site/WhatsAppButton";
+import { Shell } from "@/components/market/Shell";
 import { site } from "@/config/site";
 
 const title = "Política de Privacidade | LHK Imports";
@@ -25,9 +23,8 @@ export const Route = createFileRoute("/politica-de-privacidade")({
 
 function Privacidade() {
   return (
-    <>
-      <Header />
-      <main className="mx-auto max-w-3xl px-5 pt-36 pb-24 sm:px-8">
+    <Shell>
+      <div className="mx-auto max-w-3xl py-6">
         <h1 className="font-display text-4xl text-foreground sm:text-5xl">
           Política de Privacidade
         </h1>
@@ -42,13 +39,10 @@ function Privacidade() {
             </p>
           </section>
           <section>
-            <h2 className="text-lg font-semibold text-foreground">
-              2. Pedidos sob encomenda pelo WhatsApp
-            </h2>
+            <h2 className="text-lg font-semibold text-foreground">2. Atendimento pelo WhatsApp</h2>
             <p className="mt-3">
-              O formulário de encomenda monta a mensagem no seu navegador e abre o WhatsApp. Esses
-              dados não são guardados pelo site. O envio depende da sua confirmação no aplicativo,
-              que segue as políticas do próprio WhatsApp.
+              O botão de atendimento apenas abre o WhatsApp. O que você enviar por lá segue as
+              políticas do próprio aplicativo.
             </p>
           </section>
           <section>
@@ -101,9 +95,7 @@ function Privacidade() {
             </Link>
           </p>
         </div>
-      </main>
-      <Footer />
-      <WhatsAppButton />
-    </>
+      </div>
+    </Shell>
   );
 }

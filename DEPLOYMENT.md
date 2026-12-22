@@ -4,7 +4,7 @@ O site e a API são publicados separadamente.
 
 ## Site
 
-A Hostinger publica o que entra na `master`. Antes de unir: CI aprovado e revisão. Depois: abrir a página inicial, `/loja` e `/entrar`.
+A Hostinger publica o que entra na `master`. Antes de unir: CI aprovado e revisão. Depois: abrir a página inicial, um produto e `/entrar`.
 
 Para desfazer, reverta o commit na `master` com `git revert`; a publicação anterior volta sozinha.
 

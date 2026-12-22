@@ -12,6 +12,25 @@ export type User = {
 };
 export type Category = { id: number; parent_id: number | null; name: string; slug: string };
 export type Brand = { id: number; name: string; slug: string };
+export type Banner = {
+  id: number;
+  title: string;
+  subtitle: string | null;
+  link: string;
+  image: string | null;
+};
+export type AnnouncedCoupon = {
+  code: string;
+  type: string;
+  value: number;
+  min_items_cents: number;
+};
+export type ShopData = {
+  categories: Category[];
+  brands: Brand[];
+  banners: Banner[];
+  coupon: AnnouncedCoupon | null;
+};
 export type ProductCard = {
   id: number;
   name: string;
@@ -22,7 +41,10 @@ export type ProductCard = {
   price_cents: number;
   regular_cents: number;
   in_stock: boolean;
+  /** Preenchido quando o produto tem uma única opção. */
+  variant_id: number | null;
   rating: number | null;
+  reviews: number;
 };
 export type ProductDetail = {
   id: number;

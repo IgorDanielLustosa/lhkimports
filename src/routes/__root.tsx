@@ -12,6 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { site } from "@/config/site";
+import { api } from "@/lib/api";
+import type { Brand, Category, ShopData } from "@/lib/market";
 
 function NotFoundComponent() {
   return (
@@ -73,15 +75,28 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  // Dados do topo em todas as páginas. Sem a API, o site abre mesmo assim.
+  loader: async (): Promise<ShopData> => {
+    const [catalog, home] = await Promise.all([
+      api<{ data: Category[]; brands: Brand[] }>("/catalogo/categorias").catch(() => null),
+      api<{ data: Pick<ShopData, "banners" | "coupon"> }>("/catalogo/inicio").catch(() => null),
+    ]);
+    return {
+      categories: catalog?.data ?? [],
+      brands: catalog?.brands ?? [],
+      banners: home?.data.banners ?? [],
+      coupon: home?.data.coupon ?? null,
+    };
+  },
+  staleTime: 5 * 60_000,
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Produtos Sob Encomenda em Brasília | LHK Imports" },
+      { title: "LHK Imports | Loja online em Brasília" },
       {
         name: "description",
-        content:
-          "Compras sob encomenda com atendimento personalizado em Brasília, Distrito Federal e Entorno.",
+        content: site.shortDescription,
       },
       { name: "author", content: "LHK Imports" },
       { property: "og:site_name", content: "LHK Imports" },
@@ -113,7 +128,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" style={{ colorScheme: "dark" }}>
+    <html lang="pt-BR" style={{ colorScheme: "light" }}>
       <head>
         <HeadContent />
       </head>

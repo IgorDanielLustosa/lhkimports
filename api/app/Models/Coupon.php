@@ -5,14 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['code', 'type', 'value', 'min_items_cents', 'max_uses', 'starts_at', 'ends_at', 'active'])]
+#[Fillable(['code', 'type', 'value', 'min_items_cents', 'max_uses', 'starts_at', 'ends_at', 'active', 'announced'])]
 class Coupon extends Model
 {
     public const TYPES = ['percentual', 'valor', 'frete'];
 
     protected function casts(): array
     {
-        return ['active' => 'boolean', 'starts_at' => 'datetime', 'ends_at' => 'datetime'];
+        return ['active' => 'boolean', 'announced' => 'boolean', 'starts_at' => 'datetime', 'ends_at' => 'datetime'];
     }
 
     /** Motivo da recusa, ou null se o cupom vale. */

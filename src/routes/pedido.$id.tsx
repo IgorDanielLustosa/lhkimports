@@ -172,7 +172,10 @@ function Progress({ status }: { status: string }) {
       {STEPS.map((step, index) => (
         <li key={step.label} aria-current={index === current ? "step" : undefined}>
           <span
-            className={cn("block h-1.5 rounded-full", index <= current ? "bg-gold" : "bg-border")}
+            className={cn(
+              "block h-1.5 rounded-full",
+              index <= current ? "bg-primary" : "bg-border",
+            )}
           />
           <span
             className={cn(
@@ -255,7 +258,7 @@ function ReviewForm({ productId }: { productId: number }) {
   const send = useAction((body: unknown) =>
     api<{ message: string }>(`/avaliacoes/${productId}`, { method: "POST", body }),
   );
-  if (send.data) return <p className="mt-2 text-sm text-emerald-300">{send.data.message}</p>;
+  if (send.data) return <p className="mt-2 text-sm text-success">{send.data.message}</p>;
   return (
     <details className="mt-1">
       <summary className="cursor-pointer text-gold">Avaliar produto</summary>

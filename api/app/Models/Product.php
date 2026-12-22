@@ -13,7 +13,7 @@ class Product extends Model
 {
     protected function casts(): array
     {
-        return ['featured' => 'boolean'];
+        return ['featured' => 'boolean', 'options' => 'integer', 'only_variant' => 'integer'];
     }
 
     public function scopeVisible(Builder $query): void
@@ -29,8 +29,11 @@ class Product extends Model
         $query->with('images', 'category:id,name,slug', 'brand:id,name,slug')->addSelect([
             'price_cents' => $variants()->selectRaw('min('.ProductVariant::CURRENT_PRICE_SQL.')', [now(), now()]),
             'regular_cents' => $variants()->selectRaw('min(price_cents)'),
+            'options' => $variants()->selectRaw('count(*)'),
+            'only_variant' => $variants()->selectRaw('min(id)'),
             'stock' => $variants()->selectRaw('sum(stock)'),
-        ])->withAvg(['reviews as rating' => fn ($reviews) => $reviews->where('status', 'publicada')], 'rating');
+        ])->withAvg(['reviews as rating' => fn ($reviews) => $reviews->where('status', 'publicada')], 'rating')
+            ->withCount(['reviews' => fn ($reviews) => $reviews->where('status', 'publicada')]);
     }
 
     public function category(): BelongsTo

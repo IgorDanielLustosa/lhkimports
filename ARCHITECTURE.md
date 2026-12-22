@@ -25,7 +25,7 @@ Navegador ──► Site (React, TanStack Start) ── lhkimports.com.br
 
 ## Telas
 
-`/loja`, `/produto/…`, `/carrinho`, `/checkout`, `/pedido/…`, `/conta` e `/admin`. O endereço da API vem de `VITE_API_URL`, lido na geração do site; sem ele, usa `https://api.lhkimports.com.br`.
+`/` (a loja, com busca e filtros), `/produto/…`, `/carrinho`, `/checkout`, `/pedido/…`, `/conta` e `/admin`. O endereço da API vem de `VITE_API_URL`, lido na geração do site; sem ele, usa `https://api.lhkimports.com.br`.
 
 Loja de uma única empresa: não há vendedores, comissões ou repasses.
 

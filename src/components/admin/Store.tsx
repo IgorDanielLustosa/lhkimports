@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PagedList } from "@/components/market/PagedList";
 import { Stars } from "@/components/market/ProductGrid";
-import type { Banner } from "@/components/market/Showcase";
+import type { Banner as PublicBanner } from "@/lib/market";
 import {
   Check,
   Field,
@@ -68,7 +68,7 @@ const optional = (form: FormData, name: string): number | null | undefined => {
   return text ? (parseMoney(text) ?? undefined) : null;
 };
 const active = (on: boolean) => (
-  <span className={on ? "text-emerald-300" : "text-red-300"}>{on ? "Ativo" : "Inativo"}</span>
+  <span className={on ? "text-success" : "text-destructive"}>{on ? "Ativo" : "Inativo"}</span>
 );
 
 type Coupon = {
@@ -82,6 +82,7 @@ type Coupon = {
   starts_at: string | null;
   ends_at: string | null;
   active: boolean;
+  announced: boolean;
 };
 
 export function Coupons() {
@@ -137,6 +138,7 @@ function CouponForm({ coupon, close }: { coupon: Coupon | null; close: () => voi
           starts_at: toIso(form.get("starts_at")),
           ends_at: toIso(form.get("ends_at")),
           active: form.has("active"),
+          announced: form.has("announced"),
         };
       }}
     >
@@ -177,6 +179,11 @@ function CouponForm({ coupon, close }: { coupon: Coupon | null; close: () => voi
           defaultValue={coupon?.max_uses ?? ""}
         />
         <Check label="Ativo" name="active" defaultChecked={coupon?.active ?? true} />
+        <Check
+          label="Anunciar no topo do site"
+          name="announced"
+          defaultChecked={coupon?.announced ?? false}
+        />
         <Field
           label="Começa em"
           name="starts_at"
@@ -294,6 +301,8 @@ export function Shipping() {
   );
 }
 
+type Banner = PublicBanner & { active: boolean };
+
 export function Banners() {
   const command = useCommand();
   return (
@@ -333,7 +342,7 @@ export function Banners() {
             <Field
               label="Página que abre"
               name="link"
-              defaultValue={banner?.link ?? "/loja"}
+              defaultValue={banner?.link ?? "/"}
               required
               hint="Um endereço do próprio site, como /loja?categoria=games."
             />
@@ -357,7 +366,7 @@ export function Banners() {
                 {banner.link} · {active(banner.active)}{" "}
                 <button
                   type="button"
-                  className="ml-2 underline hover:text-red-300"
+                  className="ml-2 underline hover:text-destructive"
                   onClick={() =>
                     window.confirm("Excluir este banner?") &&
                     command.mutate({ path: `banners/${banner.id}`, method: "DELETE" })

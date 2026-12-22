@@ -78,7 +78,7 @@ export function Groups() {
       {category.name}
       <button
         type="button"
-        className="text-xs text-muted-foreground hover:text-red-300"
+        className="text-xs text-muted-foreground hover:text-destructive"
         aria-label={`Excluir ${category.name}`}
         onClick={() =>
           window.confirm(`Excluir ${category.name}?`) &&
@@ -171,7 +171,7 @@ export function Stock() {
               <span className="text-foreground">
                 {item.product.name} ({item.name})
               </span>
-              <span className="whitespace-nowrap text-red-300">
+              <span className="whitespace-nowrap text-destructive">
                 {item.stock} de {item.min_stock}
               </span>
             </div>

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\Banner;
+use App\Models\Brand;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Review;
@@ -119,7 +120,11 @@ class LojaTest extends TestCase
         $this->getJson('/v1/catalogo/produtos?max=6000&disponivel=1')->assertJsonPath('data.*.slug', [$cheap->product->slug]);
         $this->getJson('/v1/catalogo/produtos?busca=%25')->assertJsonPath('meta.total', 0);
         $this->getJson('/v1/catalogo/produtos/'.$draft->product->slug)->assertNotFound();
-        $this->getJson('/v1/catalogo/inicio')->assertOk()->assertJsonPath('data.offers.*.slug', [$sale->product->slug])->assertJsonCount(3, 'data.newest');
+        $this->getJson('/v1/catalogo/produtos?ofertas=1')->assertJsonPath('data.*.slug', [$sale->product->slug])->assertJsonPath('data.0.variant_id', $sale->id);
+        $brand = tap(new Brand(['name' => 'Marca A']), fn ($b) => $b->forceFill(['slug' => 'marca-a'])->save());
+        $cheap->product->update(['brand_id' => $brand->id, 'featured' => true]);
+        $this->getJson('/v1/catalogo/produtos?marca=marca-a,outra')->assertJsonPath('data.*.slug', [$cheap->product->slug]);
+        $this->getJson('/v1/catalogo/produtos')->assertJsonPath('data.0.slug', $cheap->product->slug);
         $this->actingAs($this->customer())->putJson('/v1/carrinho', ['variant_id' => $draft->id, 'quantity' => 1])->assertNotFound();
     }
 
@@ -180,7 +185,8 @@ class LojaTest extends TestCase
         $this->getJson($page)->assertJsonPath('data.rating.count', 0);
         $this->actingAs($this->staff(Role::Gerente))->putJson('/v1/admin/avaliacoes/'.Review::value('id'), ['status' => 'publicada'])->assertOk();
         $this->getJson($page)->assertJsonPath('data.rating.count', 1)->assertJsonPath('data.reviews.0.author', strtok($customer->name, ' '));
-        $this->getJson('/v1/catalogo/inicio')->assertJsonPath('data.best_sellers.0.slug', $a->product->slug);
+        $this->getJson('/v1/catalogo/produtos?ordem=mais-vendidos')->assertJsonPath('data.0.slug', $a->product->slug);
+        $this->getJson('/v1/catalogo/produtos?nota=4')->assertJsonPath('data.*.slug', [$a->product->slug])->assertJsonPath('data.0.reviews', 1);
     }
 
     public function test_cupom_e_validado_e_limitado_no_servidor(): void
@@ -188,8 +194,14 @@ class LojaTest extends TestCase
         $this->actingAs($this->staff(Role::Gerente))->postJson('/v1/admin/cupons', ['code' => 'tudo', 'type' => 'percentual', 'value' => 100])->assertUnprocessable();
         $this->postJson('/v1/admin/cupons', ['code' => 'dez', 'type' => 'percentual', 'value' => 10, 'min_items_cents' => 4000, 'max_uses' => 1])->assertCreated();
 
+        // Só o cupom marcado para anúncio, e enquanto vale, aparece publicamente.
+        $this->getJson('/v1/catalogo/inicio')->assertOk()->assertJsonPath('data.coupon', null);
+        Coupon::first()->update(['announced' => true]);
+        $this->getJson('/v1/catalogo/inicio')->assertJsonPath('data.coupon.code', 'DEZ');
+
         $variant = $this->makeVariant(5000);
         $order = $this->placeOrder($this->customer(), [$variant->id => 1], 'dez');
+        $this->getJson('/v1/catalogo/inicio')->assertJsonPath('data.coupon', null);
         $this->assertSame([500, 5500], [$order->discount_cents, $order->total_cents]);
 
         $second = $this->customer();

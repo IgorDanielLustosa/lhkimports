@@ -21,20 +21,3 @@ export function InstagramLink({ withLabel = false }: { withLabel?: boolean }) {
     </a>
   );
 }
-
-/** Espaço de destaque para o Instagram — some quando a URL ainda não existe. */
-export function InstagramCta() {
-  if (!site.instagramUrl) return null;
-
-  return (
-    <a
-      href={site.instagramUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-flex items-center gap-3 rounded-full border border-gold/40 px-6 py-3 text-sm text-gold transition-colors hover:bg-accent"
-    >
-      <Instagram className="h-5 w-5" aria-hidden="true" />
-      Veja nossas novidades no Instagram
-    </a>
-  );
-}

@@ -30,7 +30,7 @@ function CartView() {
     return (
       <div className="py-12 text-center">
         <p className="mb-6 text-muted-foreground">Seu carrinho está vazio.</p>
-        <Link to="/loja" className={primaryButton}>
+        <Link to="/" className={primaryButton}>
           Ver produtos
         </Link>
       </div>
@@ -57,7 +57,7 @@ function CartView() {
                   </Link>
                   <p className="text-xs text-muted-foreground">{item.variant}</p>
                   {!item.available && (
-                    <p className="mt-1 text-xs text-red-300">
+                    <p className="mt-1 text-xs text-destructive">
                       {item.stock > 0
                         ? `Só há ${item.stock} em estoque. Diminua a quantidade.`
                         : "Indisponível. Remova para continuar."}
@@ -98,7 +98,7 @@ function CartView() {
                       aria-label={`Remover ${item.product}`}
                       disabled={update.isPending}
                       onClick={() => update.mutate({ variant_id: item.variant_id, quantity: 0 })}
-                      className="ml-1 p-2.5 text-muted-foreground hover:text-red-300"
+                      className="ml-1 p-2.5 text-muted-foreground hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -119,7 +119,9 @@ function CartView() {
             Continuar
           </Link>
         ) : (
-          <p className="mt-5 text-sm text-red-300">Ajuste os itens indisponíveis para continuar.</p>
+          <p className="mt-5 text-sm text-destructive">
+            Ajuste os itens indisponíveis para continuar.
+          </p>
         )}
       </Panel>
     </div>

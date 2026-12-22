@@ -64,7 +64,7 @@ export function Addresses({
               <AddressText address={address} />
               <button
                 type="button"
-                className="text-sm text-muted-foreground hover:text-red-300"
+                className="text-sm text-muted-foreground hover:text-destructive"
                 onClick={() => remove.mutate(address.id)}
               >
                 Remover

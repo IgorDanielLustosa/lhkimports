@@ -1,19 +1,13 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { Heart } from "lucide-react";
 import { useState } from "react";
+import { cartError, useAddToCart } from "@/components/market/AddToCart";
 import { Shell } from "@/components/market/Shell";
 import { Price, ProductGrid, Stars } from "@/components/market/ProductGrid";
 import { Notice, primaryButton, secondaryButton, Thumb } from "@/components/market/ui";
 import { site } from "@/config/site";
 import { api, ApiError } from "@/lib/api";
-import {
-  useAction,
-  useApi,
-  useCart,
-  useUser,
-  type ProductCard,
-  type ProductDetail,
-} from "@/lib/market";
+import { useAction, useApi, useUser, type ProductCard, type ProductDetail } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/produto/$slug")({
@@ -79,16 +73,13 @@ function Produto() {
   const product = Route.useLoaderData();
   const navigate = useNavigate();
   const { data: user } = useUser();
-  const { data: cart } = useCart();
   const [variantId, setVariantId] = useState(
     (product.variants.find((variant) => variant.stock > 0) ?? product.variants[0])?.id,
   );
   const [image, setImage] = useState(0);
   const variant = product.variants.find((item) => item.id === variantId);
-  const inCart = cart?.items.find((item) => item.variant_id === variantId)?.quantity ?? 0;
-  const add = useAction(
-    () =>
-      api("/carrinho", { method: "PUT", body: { variant_id: variantId, quantity: inCart + 1 } }),
+  const { add, inCart, isPending, error } = useAddToCart(
+    variantId ?? null,
     () => void navigate({ to: "/carrinho" }),
   );
   const { data: favorites } = useApi<{ data: ProductCard[] }>(
@@ -111,12 +102,12 @@ function Produto() {
   return (
     <Shell>
       <nav aria-label="Caminho" className="mb-6 text-sm text-muted-foreground">
-        <Link to="/loja" className="hover:text-foreground">
+        <Link to="/" className="hover:text-foreground">
           Loja
         </Link>
         {" / "}
         <Link
-          to="/loja"
+          to="/"
           search={{ categoria: product.category.slug }}
           className="hover:text-foreground"
         >
@@ -201,8 +192,8 @@ function Produto() {
           </p>
           <button
             type="button"
-            disabled={soldOut || add.isPending}
-            onClick={() => (user ? add.mutate(undefined) : void navigate({ to: "/entrar" }))}
+            disabled={soldOut || isPending}
+            onClick={add}
             className={`${primaryButton} mt-6 w-full sm:w-auto sm:px-10`}
           >
             {variant.stock === 0
@@ -215,7 +206,7 @@ function Produto() {
             type="button"
             disabled={favorite.isPending}
             onClick={() => (user ? favorite.mutate(undefined) : void navigate({ to: "/entrar" }))}
-            className={`${secondaryButton} mt-3 w-full sm:mt-6 sm:ml-3 sm:w-auto`}
+            className={`${secondaryButton} mt-3 w-full py-3 sm:mt-6 sm:ml-3 sm:w-auto`}
           >
             <Heart
               aria-hidden="true"
@@ -223,13 +214,9 @@ function Produto() {
             />
             {saved ? "Salvo" : "Salvar"}
           </button>
-          {add.error && (
+          {error && (
             <div className="mt-4">
-              <Notice tone="error">
-                {add.error.status === 403
-                  ? "Confirme seu e-mail para comprar. O link foi enviado no cadastro."
-                  : add.error.message}
-              </Notice>
+              <Notice tone="error">{cartError(error)}</Notice>
             </div>
           )}
           <h2 className="mt-10 text-lg font-semibold text-foreground">Descrição</h2>

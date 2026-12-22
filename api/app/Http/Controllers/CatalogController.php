@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Product;
 use App\Models\ProductVariant;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,24 +23,14 @@ class CatalogController extends Controller
         ]);
     }
 
+    /** Banners e, se houver, o cupom que a loja decidiu anunciar. */
     public function home(): JsonResponse
     {
-        $take = fn (Builder $query) => $query->limit(12)->get()->map(fn (Product $product) => self::summary($product));
-        $sold = DB::table('order_items')
-            ->join('orders', 'orders.id', '=', 'order_items.order_id')
-            ->join('product_variants', 'product_variants.id', '=', 'order_items.product_variant_id')
-            ->whereNotNull('orders.paid_at')->where('orders.status', '!=', 'reembolsado')
-            ->groupBy('product_variants.product_id')
-            ->selectRaw('product_variants.product_id, sum(order_items.quantity) as sold');
+        $coupon = Coupon::where('announced', true)->latest('id')->get()->first(fn (Coupon $coupon) => $coupon->problem($coupon->min_items_cents) === null);
 
         return response()->json(['data' => [
             'banners' => Banner::where('active', true)->latest('id')->limit(5)->get(['id', 'title', 'subtitle', 'link', 'image_path'])->makeHidden('image_path'),
-            'featured' => $take(Product::visible()->select('products.*')->forListing()->where('featured', true)->latest('id')),
-            'offers' => $take(Product::visible()->select('products.*')->forListing()->whereHas('variants', fn ($q) => $q
-                ->where('active', true)->whereRaw(ProductVariant::CURRENT_PRICE_SQL.' < price_cents', [now(), now()]))->latest('id')),
-            'best_sellers' => $take(Product::visible()->select('products.*')->forListing()
-                ->joinSub($sold, 'sales', 'sales.product_id', '=', 'products.id')->orderByDesc('sales.sold')),
-            'newest' => $take(Product::visible()->select('products.*')->forListing()->latest('id')),
+            'coupon' => $coupon?->only('code', 'type', 'value', 'min_items_cents'),
         ]]);
     }
 
@@ -48,11 +39,14 @@ class CatalogController extends Controller
         $filters = $request->validate([
             'busca' => ['nullable', 'string', 'max:80'],
             'categoria' => ['nullable', 'string', 'max:100'],
-            'marca' => ['nullable', 'string', 'max:100'],
+            // Uma ou mais marcas, separadas por vírgula.
+            'marca' => ['nullable', 'string', 'max:500'],
+            'nota' => ['nullable', 'integer', 'between:1,5'],
+            'ofertas' => ['nullable', 'boolean'],
             'min' => ['nullable', 'integer', 'min:0'],
             'max' => ['nullable', 'integer', 'min:0'],
             'disponivel' => ['nullable', 'boolean'],
-            'ordem' => ['nullable', 'in:recentes,menor-preco,maior-preco'],
+            'ordem' => ['nullable', 'in:destaques,recentes,mais-vendidos,menor-preco,maior-preco'],
             'page' => ['nullable', 'integer', 'min:1', 'max:1000'],
         ]);
         $query = Product::visible()->select('products.*')->forListing();
@@ -68,7 +62,15 @@ class CatalogController extends Controller
             $query->whereIn('category_id', Category::where('parent_id', $category->id)->pluck('id')->push($category->id));
         }
         if ($brand = $filters['marca'] ?? null) {
-            $query->whereHas('brand', fn ($q) => $q->where('slug', $brand));
+            $query->whereHas('brand', fn ($q) => $q->whereIn('slug', explode(',', $brand)));
+        }
+        if ($rating = $filters['nota'] ?? null) {
+            $query->where(fn ($q) => $q->from('reviews')->selectRaw('avg(rating)')->whereColumn('product_id', 'products.id')
+                ->where('status', 'publicada'), '>=', (int) $rating);
+        }
+        if ($filters['ofertas'] ?? false) {
+            $query->whereHas('variants', fn ($q) => $q->where('active', true)
+                ->whereRaw(ProductVariant::CURRENT_PRICE_SQL.' < price_cents', [now(), now()]));
         }
         if (isset($filters['min']) || isset($filters['max']) || ($filters['disponivel'] ?? false)) {
             $query->whereHas('variants', fn ($q) => $q->where('active', true)
@@ -77,7 +79,9 @@ class CatalogController extends Controller
                 ->when(isset($filters['max']), fn ($v) => $v->whereRaw(ProductVariant::CURRENT_PRICE_SQL.' <= ?', [now(), now(), (int) $filters['max']])));
         }
 
-        match ($filters['ordem'] ?? 'recentes') {
+        match ($filters['ordem'] ?? 'destaques') {
+            'destaques' => $query->orderByRaw('stock > 0 desc')->orderByDesc('featured'),
+            'mais-vendidos' => $query->orderByDesc($this->unitsSold()),
             'menor-preco' => $query->orderBy('price_cents'),
             'maior-preco' => $query->orderByDesc('price_cents'),
             default => null,
@@ -116,6 +120,17 @@ class CatalogController extends Controller
         ]]);
     }
 
+    /** Unidades pagas de cada produto, sem contar reembolsos. */
+    private function unitsSold(): QueryBuilder
+    {
+        return DB::table('order_items')
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('product_variants', 'product_variants.id', '=', 'order_items.product_variant_id')
+            ->whereColumn('product_variants.product_id', 'products.id')
+            ->whereNotNull('orders.paid_at')->where('orders.status', '!=', 'reembolsado')
+            ->selectRaw('coalesce(sum(order_items.quantity), 0)');
+    }
+
     public static function summary(Product $product): array
     {
         return [
@@ -125,6 +140,9 @@ class CatalogController extends Controller
             'price_cents' => (int) $product->price_cents,
             'regular_cents' => (int) $product->regular_cents,
             'in_stock' => $product->stock > 0,
+            // Com uma única opção, o produto pode ir direto da lista para o carrinho.
+            'variant_id' => $product->options === 1 ? $product->only_variant : null,
+            'reviews' => (int) $product->reviews_count,
             'rating' => $product->rating === null ? null : round((float) $product->rating, 1),
         ];
     }

@@ -337,7 +337,7 @@ function Editor({
                   rows.length > 1 && (
                     <button
                       type="button"
-                      className="text-sm text-muted-foreground hover:text-red-300"
+                      className="text-sm text-muted-foreground hover:text-destructive"
                       onClick={() => setRows((all) => all.filter((item) => item.key !== row.key))}
                     >
                       Remover opção
@@ -370,7 +370,7 @@ function Editor({
                 <Thumb src={image.url} className="h-28 w-28" />
                 <button
                   type="button"
-                  className="mt-1 text-xs text-muted-foreground hover:text-red-300"
+                  className="mt-1 text-xs text-muted-foreground hover:text-destructive"
                   onClick={() => removeImage.mutate(image.id)}
                 >
                   Remover foto

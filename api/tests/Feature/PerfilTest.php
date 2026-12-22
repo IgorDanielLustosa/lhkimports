@@ -165,6 +165,21 @@ class PerfilTest extends TestCase
         $this->getJson('/v1/admin/usuarios?grupo=equipe')->assertJsonFragment(['email' => $person->email]);
     }
 
+    public function test_administrador_do_sistema_aparece_primeiro_e_acima_do_dono(): void
+    {
+        $this->customer();
+        $this->member(Role::Atendimento);
+        $owner = $this->member(Role::Proprietario);
+        $this->member(Role::Gerente);
+        $this->customer();
+        foreach ([$this->master, $owner] as $viewer) {
+            $list = $this->actingAs($viewer)->getJson('/v1/admin/usuarios')->assertOk();
+            $this->assertSame(['master', 'proprietario', 'gerente', 'atendimento', 'cliente', 'cliente'], $list->json('data.*.role'));
+        }
+        $this->assertFalse($list->json('data.0.can_manage'));
+        $this->assertSame([], array_diff(Role::Proprietario->permissions(), Role::Master->permissions()));
+    }
+
     public function test_cliente_vira_dono_so_pelo_master(): void
     {
         $person = $this->customer();

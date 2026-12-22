@@ -1,5 +1,10 @@
 # Histórico de mudanças
 
+## 2026-12-22: Administrador do sistema
+
+- O perfil Master aparece como Administrador do sistema, sempre em primeiro nas listas, acima do Dono. No código e no servidor o nome continua `master`.
+- A função Administrador da equipe passa a se chamar Administrador da loja, para não confundir.
+
 ## 2026-12-22: usuários, equipe e convites
 
 - Painel > Usuários ganhou Editar Perfil, histórico, reenvio e cancelamento de convite. Painel > Equipe mostra quem está ativo e quem já saiu.

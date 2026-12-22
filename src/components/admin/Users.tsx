@@ -49,7 +49,7 @@ const JOBS: Record<string, [label: string, can: string]> = {
   estoquista: ["Estoquista", "produtos, estoque e preparo dos pedidos"],
   financeiro: ["Financeiro", "pedidos, reembolsos, custos e relatórios"],
   gerente: ["Gerente", "pedidos, produtos, estoque, promoções, entregas, clientes e relatórios"],
-  admin: ["Administrador", "toda a loja, menos usuários e conta de pagamento"],
+  admin: ["Administrador da loja", "toda a loja, menos usuários e conta de pagamento"],
 };
 const category = (role: string) =>
   role === "cliente"
@@ -57,7 +57,7 @@ const category = (role: string) =>
     : role === "proprietario"
       ? "Dono"
       : role === "master"
-        ? "Master"
+        ? "Administrador do sistema"
         : "Funcionário";
 const roleLabel = (role: string) =>
   JOBS[role] ? `Funcionário · ${JOBS[role][0]}` : category(role);
@@ -150,8 +150,8 @@ export function Team({ me }: { me: User }) {
         <summary className="cursor-pointer text-gold">O que cada perfil pode fazer</summary>
         <ul className="mt-3 space-y-1.5 text-muted-foreground">
           <li>
-            <strong className="text-foreground">Master:</strong> acesso total, e o único que escolhe
-            os donos.
+            <strong className="text-foreground">Administrador do sistema:</strong> está acima de
+            todos. Tem acesso total, é o único que escolhe os donos, e ninguém altera a conta dele.
           </li>
           <li>
             <strong className="text-foreground">Dono:</strong> acesso total à loja, define os

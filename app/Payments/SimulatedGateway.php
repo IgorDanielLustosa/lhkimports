@@ -15,7 +15,7 @@ class SimulatedGateway implements PaymentGateway
 
     public function createCheckout(Order $order): array
     {
-        return ['id' => 'sim-'.$order->id, 'url' => config('app.frontend_url').'/conta/pedidos/'.$order->id];
+        return ['id' => 'sim-'.$order->id, 'url' => config('app.frontend_url').'/pedido/'.$order->id];
     }
 
     public function find(string $paymentId): ProviderPayment

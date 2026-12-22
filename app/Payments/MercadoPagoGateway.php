@@ -19,7 +19,7 @@ class MercadoPagoGateway implements PaymentGateway
 
     public function createCheckout(Order $order): array
     {
-        $back = config('app.frontend_url').'/conta/pedidos/'.$order->id;
+        $back = config('app.frontend_url').'/pedido/'.$order->id;
 
         $preference = $this->http()->withHeader('X-Idempotency-Key', 'checkout-'.$order->id)->post('/checkout/preferences', [
             'items' => [[

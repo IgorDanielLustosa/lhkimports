@@ -124,7 +124,7 @@ class ProfileChanges
             }
             $target->forceFill(['suspended_at' => $suspended ? now() : null])->save();
             $this->revokeSessions($target);
-            Audit::log('usuario.alterado', $target, ['suspended' => $suspended]);
+            Audit::log($suspended ? 'usuario.suspenso' : 'usuario.reativado', $target, before: ['conta' => $suspended ? 'ativa' : 'suspensa'], after: ['conta' => $suspended ? 'suspensa' : 'ativa']);
 
             return $target;
         }, attempts: 3);
@@ -266,7 +266,7 @@ class ProfileChanges
             DB::transaction(function () use ($id) {
                 $change = ProfileChangeRequest::lockForUpdate()->find($id);
                 if ($change?->isOpen() && $change->expires_at->isPast()) {
-                    $this->close($change, Status::Expired);
+                    Audit::automatic('rotina', fn () => $this->close($change, Status::Expired));
                 }
             }, attempts: 3);
         }
@@ -374,7 +374,13 @@ class ProfileChanges
 
     private function audit(string $action, ProfileChangeRequest $change, array $extra = []): void
     {
+        $done = in_array($action, ['perfil.ativado', 'perfil.alterado'], true);
         Audit::log($action, $change->user, ['solicitacao' => $change->id, 'anterior' => $change->from_role->value,
-            'solicitado' => $change->to_role->value, 'status' => $change->status->value, 'administrador' => $change->requested_by] + $extra);
+            'solicitado' => $change->to_role->value, 'status' => $change->status->value, 'pedido_por' => $change->requester?->only('id', 'name', 'email')] + $extra,
+            result: match (true) {
+                $action === 'perfil.expirado' => 'erro',
+                $action === 'perfil.solicitado' => 'pendente',
+                default => 'sucesso',
+            }, before: $done ? ['perfil' => $change->from_role->value] : [], after: $done ? ['perfil' => $change->to_role->value] : []);
     }
 }

@@ -94,6 +94,7 @@ Route::prefix('v1')->group(function (): void {
                     Route::get('/pedidos', 'index')->middleware('permissao:pedidos.ver');
                     Route::put('/pedidos/{order}/situacao', 'advance')->middleware('permissao:pedidos.operar');
                     Route::post('/pedidos/{order}/reembolsar', 'refund')->middleware(['permissao:pagamentos.reembolsar', 'password.confirm']);
+                    Route::post('/estornos/{refund}/repetir', 'retryRefund')->middleware(['permissao:pagamentos.reembolsar', 'password.confirm']);
                     Route::get('/solicitacoes', 'requests')->middleware('permissao:solicitacoes.gerir');
                     Route::put('/solicitacoes/{id}', 'answer')->middleware('permissao:solicitacoes.gerir');
                 });
@@ -157,7 +158,21 @@ Route::prefix('v1')->group(function (): void {
                         Route::put('/avaliacoes/{id}', 'moderateReview');
                     });
                     Route::get('/clientes', 'customers')->middleware('permissao:clientes.ver');
-                    Route::get('/auditoria', 'audit')->middleware('permissao:auditoria.ver');
+                });
+
+                Route::prefix('auditoria')->controller(Admin\AuditController::class)->group(function (): void {
+                    Route::middleware('permissao:auditoria.ver')->group(function (): void {
+                        Route::get('/', 'index');
+                        Route::get('/resumo', 'summary');
+                        Route::get('/opcoes', 'options');
+                        Route::get('/{id}', 'show');
+                    });
+                    Route::middleware(['permissao:auditoria.exportar', 'throttle:sensivel'])->group(function (): void {
+                        Route::get('/exportar', 'export');
+                        Route::post('/conferir', 'verify');
+                    });
+                    // Não há como alterar nem apagar. Quem tentar recebe recusa e fica registrado.
+                    Route::match(['post', 'put', 'patch', 'delete'], '/{qualquer?}', 'refuse')->where('qualquer', '.*')->middleware('permissao:auditoria.ver');
                 });
             });
         });

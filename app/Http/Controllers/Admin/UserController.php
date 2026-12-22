@@ -8,6 +8,7 @@ use App\Http\Requests\ChangeProfileRequest;
 use App\Models\AuditLog;
 use App\Models\ProfileChangeRequest;
 use App\Models\User;
+use App\Services\AuditCatalog;
 use App\Services\ProfileChanges;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -81,8 +82,9 @@ class UserController extends Controller
             'changes' => $user->profileChanges()->with('requester:id,name')->latest('id')->limit(50)->get()
                 ->map(fn (ProfileChangeRequest $change) => $this->change($change) + ['requester' => $change->requester?->name]),
             'events' => AuditLog::where('subject_type', 'User')->where('subject_id', $id)
-                ->where(fn ($q) => $q->where('action', 'like', 'perfil.%')->orWhere('action', 'like', 'mfa.%')->orWhereIn('action', ['usuario.alterado', 'sessoes.revogadas']))
-                ->latest('id')->limit(100)->get(['id', 'action', 'user_id', 'ip', 'created_at']),
+                ->where(fn ($q) => $q->where('action', 'like', 'perfil.%')->orWhere('action', 'like', 'mfa.%')->orWhereIn('action', ['usuario.alterado', 'usuario.suspenso', 'usuario.reativado', 'sessoes.revogadas']))
+                ->latest('id')->limit(100)->get(['id', 'action', 'user_id', 'actor_name', 'ip', 'created_at'])
+                ->map(fn (AuditLog $log) => $log->only('id', 'user_id', 'ip', 'created_at') + ['label' => AuditCatalog::label($log->action), 'actor' => $log->actor_name]),
         ]);
     }
 

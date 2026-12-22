@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\Audit;
 use App\Services\ProfileChanges;
 use Illuminate\Console\Command;
 use Illuminate\Validation\ValidationException;
@@ -32,7 +33,7 @@ class DefinirPerfil extends Command
         }
 
         try {
-            $changes->applyFromServer($user, $role, (bool) $this->option('forcar'));
+            Audit::automatic('servidor', fn () => $changes->applyFromServer($user, $role, (bool) $this->option('forcar')));
         } catch (ValidationException $error) {
             $this->error($error->getMessage().' Para continuar mesmo assim, use --forcar.');
 

@@ -46,11 +46,11 @@ class ProductController extends Controller
         $product = DB::transaction(function () use ($request, $data, $inventory) {
             $product = new Product(Arr::except($data, 'variants'));
             $product->forceFill(['slug' => Str::limit(Str::slug($data['name']), 170, '').'-'.Str::lower(Str::random(6))])->save();
+            Audit::log('produto.criado', $product, after: Audit::diff(new Product($product->only($product->getFillable())))[1]);
             $this->saveVariants($request, $product, $data['variants'], $inventory);
 
             return $product;
         });
-        Audit::log('produto.criado', $product);
 
         return $this->respond($request, $product->refresh(), 201);
     }
@@ -63,8 +63,9 @@ class ProductController extends Controller
 
         DB::transaction(function () use ($request, $product, $data, $inventory) {
             $product->fill(Arr::except($data, 'variants'));
-            if ($changed = array_keys($product->getDirty())) {
-                Audit::log('produto.alterado', $product, ['campos' => $changed]);
+            [$before, $after] = Audit::diff($product);
+            if ($after) {
+                Audit::log(($after['status'] ?? null) === 'arquivado' ? 'produto.arquivado' : 'produto.alterado', $product, before: $before, after: $after);
             }
             $product->save();
             $this->saveVariants($request, $product, $data['variants'], $inventory);
@@ -78,7 +79,6 @@ class ProductController extends Controller
         $variant = ProductVariant::findOrFail($variantId);
         $data = $request->validate(['quantity' => ['required', 'integer', 'not_in:0', 'between:-100000,100000']]);
         $inventory->move($variant->id, $data['quantity'], $data['quantity'] > 0 ? 'entrada' : 'ajuste', userId: $request->user()->id);
-        Audit::log('estoque.ajuste', $variant, ['quantidade' => $data['quantity']]);
 
         return response()->json(['data' => $variant->refresh()]);
     }
@@ -98,14 +98,17 @@ class ProductController extends Controller
         $request->validate(['image' => Images::RULES]);
         abort_if($product->images()->count() >= 8, 422, 'Limite de 8 fotos por produto.');
         $image = $product->images()->create(['path' => $images->store($request->file('image')), 'position' => $product->images()->count()]);
+        Audit::log('produto.foto_adicionada', $product, ['foto' => $image->id]);
 
         return response()->json(['data' => $image], 201);
     }
 
     public function destroyImage(int $id, int $imageId): JsonResponse
     {
-        $image = Product::findOrFail($id)->images()->findOrFail($imageId);
+        $product = Product::findOrFail($id);
+        $image = $product->images()->findOrFail($imageId);
         $image->delete();
+        Audit::log('produto.foto_removida', $product, ['foto' => $image->id]);
         Storage::disk('public')->delete($image->path);
 
         return response()->json(['message' => 'Foto removida.']);
@@ -193,11 +196,16 @@ class ProductController extends Controller
                 $variant = $product->variants()->findOrFail($input['id'])->fill($values);
                 $prices = array_intersect_key($variant->getDirty(), array_flip(['price_cents', 'promo_price_cents']));
                 if ($prices) {
-                    Audit::log('produto.preco', $product, ['variacao' => $variant->id, 'de' => Arr::only($variant->getOriginal(), array_keys($prices)), 'para' => $prices]);
+                    Audit::log('produto.preco', $product, ['opcao' => $variant->name, 'variacao' => $variant->id], before: Arr::only($variant->getRawOriginal(), array_keys($prices)), after: $prices);
+                }
+                [$before, $after] = Audit::diff($variant, ['price_cents', 'promo_price_cents']);
+                if ($after) {
+                    Audit::log('produto.variacao', $product, ['opcao' => $variant->name, 'variacao' => $variant->id], before: $before, after: $after);
                 }
                 $variant->save();
             } else {
                 $variant = $product->variants()->create($values);
+                Audit::log('produto.variacao_criada', $product, ['variacao' => $variant->id], after: Arr::except($values, 'cost_cents'));
                 if (($input['stock'] ?? 0) > 0) {
                     $inventory->move($variant->id, $input['stock'], 'entrada', userId: $request->user()->id);
                 }

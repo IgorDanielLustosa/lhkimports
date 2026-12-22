@@ -21,9 +21,11 @@ class OrderFlow
 
     public function __construct(private Inventory $inventory) {}
 
-    public function record(Order $order, string $status, ?int $userId = null): void
+    public function record(Order $order, string $status, ?int $userId = null, ?string $from = null): void
     {
         OrderHistory::forceCreate(['order_id' => $order->id, 'status' => $status, 'user_id' => $userId]);
+        Audit::log('pedido.'.$status, $order, ['total_centavos' => $order->total_cents] + ($status === 'enviado' ? ['transportadora' => $order->carrier, 'rastreio' => $order->tracking_code] : []),
+            userId: $userId, before: $from ? ['situacao' => $from] : [], after: ['situacao' => $status]);
     }
 
     /** Cancela um pedido ainda não pago e devolve o estoque. Retorna false se ele já mudou de situação. */
@@ -46,8 +48,9 @@ class OrderFlow
     /** Confirma o pagamento. Deve ser chamado com o pedido bloqueado. */
     public function markPaid(Order $order): void
     {
+        $from = $order->status;
         $order->forceFill(['status' => 'pago', 'paid_at' => now()])->save();
-        $this->record($order, 'pago');
+        $this->record($order, 'pago', from: $from);
         $this->notify($order, 'Pagamento confirmado', 'Recebemos seu pagamento e vamos preparar o envio.');
     }
 
@@ -56,6 +59,12 @@ class OrderFlow
     {
         $this->close($order, 'reembolsado', $userId);
         $this->notify($order, 'Pedido reembolsado', 'O valor do seu pedido foi devolvido pelo meio de pagamento usado na compra.');
+    }
+
+    /** Devolução parcial, ou de um pedido que já estava cancelado: a situação do pedido não muda. */
+    public function notifyRefund(Order $order, int $amountCents): void
+    {
+        $this->notify($order, 'Valor devolvido', 'Devolvemos R$ '.number_format($amountCents / 100, 2, ',', '.').' pelo meio de pagamento usado na compra.');
     }
 
     public function advance(string $orderId, string $to, int $userId, ?string $carrier = null, ?string $trackingCode = null): Order
@@ -67,12 +76,13 @@ class OrderFlow
                 throw ValidationException::withMessages(['status' => 'O pedido não permite essa mudança agora.']);
             }
 
+            $from = $order->status;
             $order->forceFill(['status' => $to] + match ($to) {
                 'enviado' => ['carrier' => $carrier, 'tracking_code' => $trackingCode, 'shipped_at' => now()],
                 'entregue' => ['delivered_at' => now()],
                 default => [],
             })->save();
-            $this->record($order, $to, $userId);
+            $this->record($order, $to, $userId, $from);
 
             if ($to === 'enviado') {
                 $this->notify($order, 'Pedido enviado', "Código de rastreio: {$trackingCode} ({$carrier}).");
@@ -90,8 +100,9 @@ class OrderFlow
                 $this->inventory->move($item->product_variant_id, $item->quantity, $status, $order->id, $userId);
             }
         }
+        $from = $order->status;
         $order->forceFill(['status' => $status])->save();
-        $this->record($order, $status, $userId);
+        $this->record($order, $status, $userId, $from);
     }
 
     private function notify(Order $order, string $subject, string $text): void

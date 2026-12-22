@@ -4,9 +4,12 @@ use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\VisitorIp;
+use App\Services\Audit;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -30,4 +33,19 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn () => true);
+        $exceptions->respond(function (Response $response, Throwable $error, Request $request) {
+            $user = $request->user();
+            $action = match (true) {
+                ! $request->is('v1/*') => null,
+                $response->getStatusCode() === 403 && $user !== null => 'acesso.negado',
+                $response->getStatusCode() === 401 && $request->is('v1/admin/*') => 'acesso.sem_login',
+                default => null,
+            };
+            if ($action) {
+                rescue(fn () => Audit::limited($action.':'.($user?->id ?? $request->ip()), 10, fn () => Audit::log($action, null,
+                    ['metodo' => $request->method(), 'endereco' => mb_substr($request->path(), 0, 200)], result: 'negado')));
+            }
+
+            return $response;
+        });
     })->create();

@@ -77,6 +77,7 @@ class AccountController extends Controller
         abort_if($user->hasMfa(), 409, 'A verificação em duas etapas já está ativa.');
 
         if (! $mfa->verify($user, $data['code'])) {
+            Audit::log('mfa.falha', $user, ['etapa' => 'conta'], result: 'negado');
             throw ValidationException::withMessages(['code' => 'Código inválido.']);
         }
 
@@ -95,6 +96,7 @@ class AccountController extends Controller
         abort_unless($user->hasMfa(), 409, 'Ative a verificação em duas etapas primeiro.');
 
         if (! $mfa->verify($user, $data['code'])) {
+            Audit::log('mfa.falha', $user, ['etapa' => 'conta'], result: 'negado');
             throw ValidationException::withMessages(['code' => 'Código inválido.']);
         }
         $codes = $mfa->newRecoveryCodes($user->refresh());
@@ -111,6 +113,7 @@ class AccountController extends Controller
         $user = $request->user();
 
         if (! $mfa->verify($user, $data['code'])) {
+            Audit::log('mfa.falha', $user, ['etapa' => 'conta'], result: 'negado');
             throw ValidationException::withMessages(['code' => 'Código inválido.']);
         }
 
@@ -161,7 +164,10 @@ class AccountController extends Controller
         abort_if($user->orders()->whereNotIn('status', ['entregue', 'cancelado', 'reembolsado'])->exists(), 422,
             'Você tem pedidos em andamento. Conclua-os antes de excluir a conta.');
 
-        DB::transaction(function () use ($user, $changes) {
+        // A auditoria guarda quem era a pessoa antes de os dados serem apagados.
+        $snapshot = ['nome' => $user->name, 'email' => $user->email];
+        DB::transaction(function () use ($user, $changes, $snapshot) {
+            Audit::log('conta.excluida', $user, before: $snapshot);
             $changes->cancelOpenFor($user);
             $user->addresses()->delete();
             $user->cartItems()->delete();
@@ -171,7 +177,6 @@ class AccountController extends Controller
                 'email_verified_at' => null, 'suspended_at' => now(), 'mfa_secret' => null, 'mfa_recovery_codes' => null, 'mfa_confirmed_at' => null,
             ])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
-            Audit::log('conta.excluida', $user);
         });
         Auth::guard('web')->logout();
         $request->session()->invalidate();
@@ -190,6 +195,9 @@ class AccountController extends Controller
 
     private function endOtherSessions(Request $request): void
     {
-        DB::table('sessions')->where('user_id', $request->user()->id)->where('id', '!=', $request->session()->getId())->delete();
+        $count = DB::table('sessions')->where('user_id', $request->user()->id)->where('id', '!=', $request->session()->getId())->delete();
+        if ($count > 0) {
+            Audit::log('sessoes.revogadas', $request->user(), ['quantidade' => $count]);
+        }
     }
 }

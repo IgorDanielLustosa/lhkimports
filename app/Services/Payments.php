@@ -3,17 +3,19 @@
 namespace App\Services;
 
 use App\Jobs\ProcessPaymentEvent;
+use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PaymentEvent;
+use App\Payments\GatewayError;
 use App\Payments\PaymentGateway;
 use App\Payments\ProviderPayment;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class Payments
 {
-    public function __construct(private PaymentGateway $gateway, private OrderFlow $flow) {}
+    public function __construct(private PaymentGateway $gateway, private OrderFlow $flow, private Refunds $refunds) {}
 
     /** Cria a cobrança uma única vez por pedido e devolve o endereço de pagamento. */
     public function start(Order $order): Payment
@@ -25,8 +27,16 @@ class Payments
         ]);
 
         if ($payment->checkout_url === null) {
-            $checkout = $this->gateway->createCheckout($order);
+            try {
+                $checkout = $this->gateway->createCheckout($order);
+            } catch (Throwable $error) {
+                $this->audit('pagamento.falha_comunicacao', $order, $payment, 'erro',
+                    ['etapa' => 'criação da cobrança', 'erro' => GatewayError::from($error)->toArray(), 'nova_tentativa' => 'quando o cliente tentar pagar de novo']);
+
+                throw $error;
+            }
             $payment->forceFill(['checkout_id' => $checkout['id'], 'checkout_url' => $checkout['url']])->save();
+            $this->audit('pagamento.iniciado', $order, $payment, 'pendente', status: 'iniciado');
         }
 
         return $payment;
@@ -45,36 +55,32 @@ class Payments
         }
     }
 
-    public function process(PaymentEvent $event): void
+    public function process(PaymentEvent $event, bool $willRetry = false): void
     {
-        // O aviso traz só um identificador; valor e situação vêm da consulta ao provedor.
-        $remote = $this->gateway->find($event->provider_payment_id);
+        Audit::automatic('webhook', function () use ($event, $willRetry) {
+            try {
+                // O aviso traz só um identificador; valor e situação vêm da consulta ao provedor.
+                $remote = $this->gateway->find($event->provider_payment_id);
+            } catch (Throwable $error) {
+                $payment = Payment::where('provider', $event->provider)->where('provider_payment_id', $event->provider_payment_id)->first();
+                Audit::log('pagamento.falha_comunicacao', $payment?->order, ['etapa' => 'consulta após o aviso', 'webhook_evento' => $event->event_id,
+                    'erro' => GatewayError::from($error)->toArray(), 'nova_tentativa_automatica' => $willRetry],
+                    result: 'erro', payment: $payment, transaction: $event->provider_payment_id, status: 'falha_comunicacao');
 
-        DB::transaction(function () use ($event, $remote) {
-            $event = PaymentEvent::lockForUpdate()->findOrFail($event->id);
-            if ($event->processed_at !== null) {
-                return;
+                throw $error;
             }
-            $event->forceFill(['result' => $this->apply($remote), 'processed_at' => now()])->save();
-        }, attempts: 3);
+
+            DB::transaction(function () use ($event, $remote) {
+                $event = PaymentEvent::lockForUpdate()->findOrFail($event->id);
+                if ($event->processed_at !== null) {
+                    return;
+                }
+                $event->forceFill(['result' => $this->apply($remote, $event->event_id), 'processed_at' => now()])->save();
+            }, attempts: 3);
+        });
     }
 
-    public function refund(Order $order, int $userId): void
-    {
-        $payment = $order->payment;
-
-        if (! in_array($payment?->status, ['aprovado', 'reembolso_pendente'], true)) {
-            throw ValidationException::withMessages(['status' => 'Este pedido não tem pagamento a reembolsar.']);
-        }
-
-        $this->gateway->refund($payment->provider_payment_id, 'reembolso-'.$order->id);
-
-        DB::transaction(function () use ($order, $userId) {
-            $this->settleRefund(Order::lockForUpdate()->findOrFail($order->id), $userId);
-        }, attempts: 3);
-    }
-
-    private function apply(ProviderPayment $remote): string
+    private function apply(ProviderPayment $remote, string $eventId): string
     {
         $order = $remote->orderId ? Order::lockForUpdate()->find($remote->orderId) : null;
         $payment = $order?->payment()->lockForUpdate()->first();
@@ -83,63 +89,68 @@ class Payments
             return 'pedido_desconhecido';
         }
 
-        if ($remote->status === 'reembolsado') {
-            if ($payment->provider_payment_id !== $remote->id) {
-                return 'ignorado';
-            }
-            $this->settleRefund($order);
+        if ($payment->provider_payment_id === $remote->id) {
+            $payment->forceFill(['provider_status' => $remote->rawStatus, 'provider_detail' => $remote->detail, 'method' => $remote->method ?? $payment->method])->save();
+            $this->refunds->sync($order, $payment, $remote, 'webhook', $eventId);
 
-            return 'reembolsado';
+            return $payment->status === 'reembolsado' ? 'reembolsado' : 'ja_confirmado';
         }
 
+        if ($remote->status === 'reembolsado') {
+            return 'ignorado';
+        }
+
+        $log = fn (string $action, string $result, array $details = [], array $before = [], array $after = []) => $this->audit($action, $order, $payment, $result,
+            ['webhook_evento' => $eventId, 'webhook_assinatura' => 'válida', 'retorno' => ['situacao' => $remote->rawStatus, 'detalhe' => $remote->detail]] + $details,
+            $before, $after, $remote->id, $remote->method, $remote->status);
+
         if ($remote->status !== 'aprovado') {
+            // O gateway avisa várias vezes sobre a mesma situação: registra uma.
+            if (! AuditLog::where('transaction_id', $remote->id)->where('action', 'pagamento.'.$remote->status)->exists()) {
+                $log('pagamento.'.$remote->status, match ($remote->status) {
+                    'recusado' => 'negado', 'cancelado', 'expirado' => 'erro', default => 'pendente',
+                });
+            }
+
             return $remote->status;
         }
 
-        if ($payment->provider_payment_id === $remote->id) {
-            return 'ja_confirmado';
-        }
-
         if ($payment->provider_payment_id !== null) {
-            Audit::log('pagamento.duplicado', $order, ['pagamento' => $remote->id]);
+            $log('pagamento.duplicado', 'erro', ['ja_pago_por' => $payment->provider_payment_id]);
 
             return 'pagamento_duplicado';
         }
 
         if ($remote->amountCents !== $payment->amount_cents || $remote->currency !== $payment->currency) {
-            Audit::log('pagamento.divergente', $order, ['recebido' => $remote->amountCents, 'esperado' => $payment->amount_cents]);
+            $log('pagamento.divergente', 'erro', ['recebido_centavos' => $remote->amountCents, 'moeda_recebida' => $remote->currency]);
 
             return 'valor_divergente';
         }
 
-        $payment->provider_payment_id = $remote->id;
+        $payment->forceFill(['provider_payment_id' => $remote->id, 'provider_status' => $remote->rawStatus,
+            'provider_detail' => $remote->detail, 'method' => $remote->method]);
+        $before = ['pagamento' => $payment->status, 'pedido' => $order->status];
 
         if ($order->status !== 'aguardando_pagamento') {
             // Pagou depois do cancelamento: o estoque já foi liberado, então o valor deve ser devolvido.
             $payment->forceFill(['status' => 'reembolso_pendente'])->save();
-            Audit::log('pagamento.apos_cancelamento', $order);
+            $log('pagamento.apos_cancelamento', 'pendente', [], $before, ['pagamento' => 'reembolso_pendente', 'pedido' => $order->status]);
 
             return 'reembolso_pendente';
         }
 
         $payment->forceFill(['status' => 'aprovado'])->save();
+        $log('pagamento.aprovado', 'sucesso', [], $before, ['pagamento' => 'aprovado', 'pedido' => 'pago']);
         $this->flow->markPaid($order);
 
         return 'aprovado';
     }
 
-    private function settleRefund(Order $order, ?int $userId = null): void
+    private function audit(string $action, Order $order, Payment $payment, string $result, array $details = [], array $before = [], array $after = [],
+        ?string $transaction = null, ?string $method = null, ?string $status = null): void
     {
-        $payment = $order->payment()->lockForUpdate()->first();
-
-        if ($payment->status === 'reembolsado') {
-            return;
-        }
-
-        $payment->forceFill(['status' => 'reembolsado'])->save();
-
-        if (! in_array($order->status, ['cancelado', 'reembolsado'], true)) {
-            $this->flow->markRefunded($order, $userId);
-        }
+        Audit::log($action, $order, ['transacao_interna' => $payment->id, 'valor_centavos' => $payment->amount_cents, 'moeda' => $payment->currency] + $details,
+            result: $result, before: $before, after: $after, order: $order, payment: $payment, transaction: $transaction, method: $method,
+            status: $status ?? 'falha_comunicacao');
     }
 }

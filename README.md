@@ -8,7 +8,7 @@ Laravel 13, PHP 8.3 ou superior e MySQL 8. É a única parte do sistema com aces
 - **Perfis:** cliente, atendimento, estoquista, financeiro, gerente, administrador e proprietário. Só o proprietário muda perfis
 - **Catálogo:** categorias e subcategorias, marcas, variações, SKU, código de barras, preço promocional com período, custo restrito, medidas, fotos reprocessadas, filtros
 - **Estoque:** reserva na compra, devolução ao vencer ou cancelar, estoque mínimo, histórico
-- **Compra:** carrinho, cupons, formas de entrega por estado, pagamento pelo Mercado Pago com webhook assinado e reembolso total
+- **Compra:** carrinho, cupons, formas de entrega por estado, pagamento pelo Mercado Pago com webhook assinado e estorno total ou parcial
 - **Pedidos:** preparação, envio com rastreio, entrega, solicitações de cancelamento, troca e devolução
 - **Loja:** banners, favoritos e avaliações moderadas de quem recebeu o produto
 - **Gestão:** pendências, relatórios, exportação em CSV, clientes, equipe e auditoria

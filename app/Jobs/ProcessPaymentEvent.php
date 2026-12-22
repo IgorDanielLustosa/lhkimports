@@ -20,6 +20,6 @@ class ProcessPaymentEvent implements ShouldQueue
 
     public function handle(Payments $payments): void
     {
-        $payments->process(PaymentEvent::findOrFail($this->eventId));
+        $payments->process(PaymentEvent::findOrFail($this->eventId), willRetry: $this->attempts() < $this->tries);
     }
 }

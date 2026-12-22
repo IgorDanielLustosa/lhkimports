@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProfileChangeRequest;
+use App\Services\Audit;
 use App\Services\ProfileChanges;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /** Etapas que a pessoa convidada cumpre para ativar o novo perfil. */
 class ProfileActivationController extends Controller
@@ -54,7 +56,13 @@ class ProfileActivationController extends Controller
     {
         $data = $request->validate(['code' => ['required', 'string', 'max:20']]);
         $session = $request->session();
-        $codes = $this->changes->activate($request->user(), $data['code'], $session->getId());
+        try {
+            $codes = $this->changes->activate($request->user(), $data['code'], $session->getId());
+        } catch (ValidationException $error) {
+            // Fora da transação desfeita, para a falha ficar registrada.
+            Audit::log('mfa.falha', $request->user(), ['etapa' => 'ativação do perfil'], result: 'negado');
+            throw $error;
+        }
         // Privilégio novo, identificador de sessão novo.
         $session->regenerate(true);
 

@@ -10,6 +10,7 @@ use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Review;
 use App\Models\User;
+use App\Services\Refunds;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -301,8 +302,13 @@ class LojaTest extends TestCase
         $this->confirmedPassword()->postJson($refund)->assertForbidden();
         $this->app['session']->flush();
         $this->actingAs($this->staff(Role::Financeiro))->postJson($refund)->assertStatus(423);
-        $this->confirmedPassword()->postJson($refund)->assertOk();
-        $this->postJson($refund)->assertUnprocessable();
+        $this->confirmedPassword()->postJson($refund)->assertJsonValidationErrors('reason');
+        $this->postJson($refund, ['reason' => 'Cliente desistiu'])->assertOk()->assertJsonPath('data.status', 'aguardando_confirmacao');
+        // O gateway aceitou, mas ainda não confirmou: nada pode aparecer como devolvido.
+        $this->assertSame([3, 'pago'], [$variant->refresh()->stock, $order->refresh()->status]);
+        $this->postJson($refund, ['reason' => 'Cliente desistiu'])->assertConflict();
+        app(Refunds::class)->followUp();
+        $this->postJson($refund, ['reason' => 'Cliente desistiu'])->assertUnprocessable();
         $this->assertSame([5, 'reembolsado'], [$variant->refresh()->stock, $order->refresh()->status]);
     }
 

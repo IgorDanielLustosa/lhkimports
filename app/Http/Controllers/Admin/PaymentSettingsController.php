@@ -48,7 +48,9 @@ class PaymentSettingsController extends Controller
         }
 
         $test = $this->credentials->save($token, $secret);
-        Audit::log('pagamentos.configurar', null, ['final_do_token' => mb_substr($token, -4), 'teste' => $test]);
+        $end = fn (string $value) => $value === '' ? null : mb_substr($value, -4);
+        Audit::log('pagamentos.configurar', null, ['conta_de_teste' => $test, 'assinatura_trocada' => $secret !== $current['webhook_secret']],
+            before: ['final_da_chave' => $end($current['token'])], after: ['final_da_chave' => $end($token)]);
 
         return $this->show();
     }

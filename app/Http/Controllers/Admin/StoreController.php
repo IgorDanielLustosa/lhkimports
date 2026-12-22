@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
 use App\Models\Banner;
 use App\Models\Coupon;
 use App\Models\Review;
@@ -19,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-/** Promoções, entregas, vitrine, avaliações, clientes e auditoria. */
+/** Promoções, entregas, vitrine, avaliações e clientes. */
 class StoreController extends Controller
 {
     private const STATES = 'AC,AL,AP,AM,BA,CE,DF,ES,GO,MA,MT,MS,MG,PA,PB,PR,PE,PI,RJ,RN,RS,RO,RR,SC,SP,SE,TO';
@@ -129,12 +128,6 @@ class StoreController extends Controller
         return response()->json($page->through(fn (User $user) => $user->only('id', 'name', 'email', 'created_at', 'suspended_at', 'paid_orders', 'spent_cents')));
     }
 
-    /** Somente leitura: não existe rota para alterar ou apagar a trilha. */
-    public function audit(): JsonResponse
-    {
-        return response()->json(AuditLog::latest('id')->paginate(50));
-    }
-
     private function search(Request $request)
     {
         $data = $request->validate(['busca' => ['nullable', 'string', 'max:80']]);
@@ -145,8 +138,11 @@ class StoreController extends Controller
 
     private function save(Coupon|ShippingMethod|Banner|Review $model, array $data, string $name, ?int $id): JsonResponse
     {
-        $model->fill($data)->save();
-        Audit::log($name.($id ? '.alterado' : '.criado'), $model);
+        [$before, $after] = Audit::diff($model->fill($data));
+        $model->save();
+        if ($after || ! $id) {
+            Audit::log($name.($id ? '.alterado' : '.criado'), $model, before: $id ? $before : [], after: $after);
+        }
 
         return response()->json(['data' => $model->refresh()], $id ? 200 : 201);
     }

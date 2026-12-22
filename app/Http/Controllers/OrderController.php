@@ -30,6 +30,11 @@ class OrderController extends Controller
             'total_cents' => ['required', 'integer', 'min:1'],
         ]);
 
+        // Sem provedor pronto, não cria pedido: ele só prenderia o estoque.
+        abort_if(config('marketplace.gateway') === 'mercadopago'
+            && (blank(config('marketplace.mercadopago.token')) || blank(config('marketplace.mercadopago.webhook_secret'))),
+            503, 'As compras pela loja ainda não estão abertas.');
+
         $order = $checkout->place($request->user(), $data['address_id'], $data['idempotency_key'], $data['total_cents']);
 
         return response()->json(['data' => ['id' => $order->id, 'payment_url' => $this->paymentUrl($order, $payments)]], 201);

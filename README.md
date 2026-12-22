@@ -43,25 +43,25 @@ No `.env` local, use `APP_ENV=local`, `APP_DEBUG=true`, `SESSION_DOMAIN=null` e 
 
 ## Instalação na Hostinger
 
-1. Criar o subdomínio `api.lhkimports.com.br` com PHP 8.3 ou superior.
-2. Fazer backup do banco.
-3. Colocar o projeto fora da pasta pública e expor somente `api/public`.
-4. Criar o `.env` no servidor a partir de `.env.example`.
-5. Executar:
+1. No hPanel, adicione `api.lhkimports.com.br` como um **site separado** (PHP/HTML vazio), com PHP 8.3 ou mais novo e SSL ativo.
+2. Ative o SSH do site, conecte-se e execute, dentro da pasta `public_html` do subdomínio, que precisa estar vazia:
 
 ```sh
-composer install --no-dev --optimize-autoloader
-php artisan key:generate
-php artisan migrate --force
-php artisan storage:link
-php artisan config:cache
-php artisan route:cache
-php artisan app:diagnostico --email=voce@exemplo.com
+git clone -b api-producao --single-branch https://github.com/IgorDanielLustosa/lhkimports.git .
+bash instalar.sh
 ```
 
-6. Criar um cron a cada minuto: `php /caminho/para/api/artisan schedule:run`.
+O script pergunta os dados do banco, do e-mail e do Mercado Pago, cria o `.env` só no servidor, cria as tabelas e mostra o comando do cron.
 
-7. Criar o primeiro administrador, depois de confirmar o e-mail dele: `php artisan usuario:perfil voce@exemplo.com admin`. Ative a verificação em duas etapas para abrir o painel.
+3. No hPanel, crie a tarefa cron mostrada, a cada minuto.
+4. Confira `https://api.lhkimports.com.br/v1/status` e envie um e-mail de teste: `php artisan app:diagnostico --email=voce@exemplo.com`.
+5. Cadastre-se no site, confirme o e-mail e torne-se administrador: `php artisan usuario:perfil voce@exemplo.com admin`. Ative a verificação em duas etapas para abrir o painel.
+
+Para atualizar: `git pull && bash instalar.sh`. Faça antes um backup do banco no hPanel.
+
+Sem as credenciais do Mercado Pago, a loja funciona, mas não aceita pedidos. Depois de mudar o `.env`, execute `bash instalar.sh` de novo.
+
+A branch `api-producao` contém somente esta pasta. Para gerá-la: `git subtree split --prefix=api -b api-producao`.
 
 ### Mercado Pago
 

@@ -8,6 +8,7 @@ use App\Payments\PaymentGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\BuildsMarketplace;
 use Tests\TestCase;
@@ -58,6 +59,21 @@ class MercadoPagoTest extends TestCase
         $this->assertSame('pago', $order->refresh()->status);
         $this->assertDatabaseCount('payment_events', 2);
         $this->assertDatabaseCount('ledger_entries', 2);
+    }
+
+    public function test_sem_credenciais_nao_cria_pedido_nem_aceita_aviso(): void
+    {
+        $variant = $this->makeVariant($this->makeStore());
+        $user = $this->customer();
+        $user->cartItems()->create(['product_variant_id' => $variant->id, 'quantity' => 1]);
+        config(['marketplace.mercadopago' => ['token' => '', 'webhook_secret' => '']]);
+        $this->app->forgetInstance(PaymentGateway::class);
+
+        $this->actingAs($user)->postJson('/v1/pedidos', [
+            'address_id' => $this->makeAddress($user), 'idempotency_key' => (string) Str::uuid(), 'total_cents' => 6000,
+        ])->assertStatus(503);
+        $this->webhook(secret: '')->assertUnauthorized();
+        $this->assertSame([0, 10], [Order::count(), $variant->refresh()->stock]);
     }
 
     public function test_assinatura_falsa_ou_antiga_e_recusada(): void

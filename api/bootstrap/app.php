@@ -2,7 +2,6 @@
 
 use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsurePermission;
-use App\Http\Middleware\EnsureSeller;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,7 +22,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'ativo' => EnsureActive::class,
             'permissao' => EnsurePermission::class,
-            'vendedor' => EnsureSeller::class,
         ]);
         // Não há página de login na API: visitantes recebem 401.
         $middleware->redirectGuestsTo(fn () => null);

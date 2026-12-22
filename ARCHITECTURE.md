@@ -16,13 +16,19 @@ Navegador ──► Site (React, TanStack Start) ── lhkimports.com.br
 
 | Assunto   | Regra                                                               | Onde                             |
 | --------- | ------------------------------------------------------------------- | -------------------------------- |
-| Compra    | Trava as variações, confere preço e reserva o estoque               | `api/app/Services/Checkout.php`  |
+| Compra | Trava cupom e variações, recalcula preço, desconto e entrega e reserva o estoque | `api/app/Services/Checkout.php` |
 | Prazo     | Pedido não pago em 60 minutos é cancelado e devolve o estoque       | `pedidos:expirar`                |
 | Pagamento | Só é confirmado após consulta ao provedor, com valor e moeda iguais | `api/app/Services/Payments.php`  |
-| Entrega   | Confirmada pelo cliente ou pela equipe, nunca pelo vendedor         | `api/app/Services/OrderFlow.php` |
-| Repasse   | Liberado 7 dias após a entrega                                      | `api/app/Services/Wallet.php`    |
-| Histórico | Lançamentos, auditoria e estoque só recebem registros novos         | `api/app/Models/AppendOnly.php`  |
+| Situação | A equipe só avança o pedido na ordem permitida; o cliente confirma o recebimento | `api/app/Services/OrderFlow.php` |
+| Permissão | Toda rota do painel exige uma permissão e a verificação em duas etapas | `api/app/Enums/Role.php` |
+| Histórico | Auditoria, estoque e situação do pedido só recebem registros novos         | `api/app/Models/AppendOnly.php`  |
 
 ## Telas
 
-`/loja`, `/produto/…`, `/carrinho`, `/checkout`, `/pedido/…`, `/conta`, `/vender` e `/admin`. O endereço da API vem de `VITE_API_URL`, lido na geração do site; sem ele, usa `https://api.lhkimports.com.br`.
+`/loja`, `/produto/…`, `/carrinho`, `/checkout`, `/pedido/…`, `/conta` e `/admin`. O endereço da API vem de `VITE_API_URL`, lido na geração do site; sem ele, usa `https://api.lhkimports.com.br`.
+
+Loja de uma única empresa: não há vendedores, comissões ou repasses.
+
+## Trocar o provedor de pagamento
+
+Um provedor novo implementa `api/app/Payments/PaymentGateway.php` e é registrado em `AppServiceProvider`. As chaves ficam no `.env` do servidor, não no painel: assim, uma conta administrativa invadida não as revela.

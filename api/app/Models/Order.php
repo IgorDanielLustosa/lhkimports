@@ -16,7 +16,8 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['shipping_address' => 'encrypted:array', 'expires_at' => 'datetime', 'paid_at' => 'datetime'];
+        return ['shipping_address' => 'encrypted:array', 'expires_at' => 'datetime', 'paid_at' => 'datetime',
+            'shipped_at' => 'datetime', 'delivered_at' => 'datetime'];
     }
 
     public function user(): BelongsTo
@@ -24,9 +25,14 @@ class Order extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function sellerOrders(): HasMany
+    public function items(): HasMany
     {
-        return $this->hasMany(SellerOrder::class);
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function requests(): HasMany
+    {
+        return $this->hasMany(OrderRequest::class)->latest('id');
     }
 
     public function payment(): HasOne

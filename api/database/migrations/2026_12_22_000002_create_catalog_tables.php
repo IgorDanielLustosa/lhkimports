@@ -8,23 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('stores', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->unique()->constrained()->restrictOnDelete();
-            $table->string('name', 80);
-            $table->string('slug', 100)->unique();
-            $table->text('description')->nullable();
-            // Documento criptografado; o hash com chave só serve para impedir duplicidade.
-            $table->text('document');
-            $table->string('document_hash', 64)->unique();
-            $table->string('status', 20)->default('pendente')->index();
-            // Pontos-base: 1000 = 10%.
-            $table->unsignedSmallInteger('commission_bps');
-            $table->unsignedInteger('shipping_cents')->default(0);
-            $table->unsignedSmallInteger('shipping_days')->default(7);
-            $table->timestamps();
-        });
-
         Schema::create('categories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('parent_id')->nullable()->constrained('categories')->restrictOnDelete();
@@ -33,15 +16,27 @@ return new class extends Migration
             $table->timestamps();
         });
 
+        Schema::create('brands', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 80);
+            $table->string('slug', 100)->unique();
+            $table->timestamps();
+        });
+
         Schema::create('products', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('store_id')->constrained()->restrictOnDelete();
             $table->foreignId('category_id')->constrained()->restrictOnDelete();
+            $table->foreignId('brand_id')->nullable()->constrained()->restrictOnDelete();
             $table->string('name', 160);
             $table->string('slug', 190)->unique();
-            $table->string('brand', 80)->nullable();
+            $table->string('summary', 255)->nullable();
             $table->text('description');
             $table->string('status', 20)->default('rascunho');
+            $table->boolean('featured')->default(false);
+            $table->unsignedInteger('weight_g')->nullable();
+            $table->unsignedSmallInteger('height_cm')->nullable();
+            $table->unsignedSmallInteger('width_cm')->nullable();
+            $table->unsignedSmallInteger('length_cm')->nullable();
             $table->timestamps();
             $table->index(['status', 'category_id']);
         });
@@ -50,9 +45,15 @@ return new class extends Migration
             $table->id();
             $table->foreignId('product_id')->constrained()->restrictOnDelete();
             $table->string('name', 80)->default('Padrão');
+            $table->string('sku', 60)->nullable()->unique();
+            $table->string('barcode', 14)->nullable();
             $table->unsignedInteger('price_cents');
-            // Unidades disponíveis para venda. Reservas já são descontadas.
+            $table->unsignedInteger('promo_price_cents')->nullable();
+            $table->timestamp('promo_starts_at')->nullable();
+            $table->timestamp('promo_ends_at')->nullable();
+            $table->unsignedInteger('cost_cents')->nullable();
             $table->unsignedInteger('stock')->default(0);
+            $table->unsignedInteger('min_stock')->default(0);
             $table->boolean('active')->default(true);
             $table->timestamps();
         });
@@ -75,11 +76,21 @@ return new class extends Migration
             $table->foreignId('user_id')->nullable()->constrained()->restrictOnDelete();
             $table->timestamp('created_at');
         });
+
+        Schema::create('banners', function (Blueprint $table) {
+            $table->id();
+            $table->string('title', 100);
+            $table->string('subtitle', 200)->nullable();
+            $table->string('link', 200)->default('/loja');
+            $table->string('image_path')->nullable();
+            $table->boolean('active')->default(true);
+            $table->timestamps();
+        });
     }
 
     public function down(): void
     {
-        foreach (['inventory_movements', 'product_images', 'product_variants', 'products', 'categories', 'stores'] as $table) {
+        foreach (['banners', 'inventory_movements', 'product_images', 'product_variants', 'products', 'brands', 'categories'] as $table) {
             Schema::dropIfExists($table);
         }
     }

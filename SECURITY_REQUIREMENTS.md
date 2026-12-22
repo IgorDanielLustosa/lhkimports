@@ -4,15 +4,15 @@ Referência obrigatória para todo módulo. Base: OWASP ASVS 5.0 nível 2, OWASP
 
 ## Regras permanentes
 
-1. O backend decide permissões, preços, frete, comissões, saldos e confirmação de pagamento. O navegador só envia identificadores e quantidades.
-2. Todo recurso é buscado a partir do dono (cliente ou loja) ou exige permissão da equipe. Acesso a item de outra pessoa responde 404, sem confirmar que ele existe.
-3. Entradas passam por Form Request; consultas são parametrizadas; atribuição em massa é restrita.
+1. O backend decide permissões, preços, descontos, frete e confirmação de pagamento. O navegador só envia identificadores e quantidades.
+2. Todo recurso é buscado a partir do cliente dono ou exige permissão da equipe. Acesso a item de outra pessoa responde 404, sem confirmar que ele existe.
+3. Entradas são validadas no controlador, com lista fechada de campos; consultas são parametrizadas; atribuição em massa é restrita.
 4. Segredos ficam no servidor. Nada em Git, logs ou variáveis `VITE_*`.
 5. Logs não recebem senha, token, CPF, endereço, telefone ou cartão.
 6. Operações de estoque e dinheiro usam transação, bloqueio de linha e idempotência.
-7. Valores monetários são inteiros em centavos. Lançamentos financeiros não são editados; correções geram novo lançamento.
+7. Valores monetários são inteiros em centavos. Movimentações não são editadas; correções geram nova movimentação.
 8. Pagamento só é confirmado por webhook com assinatura, valor, moeda e pedido validados. CVV e número de cartão nunca são armazenados.
-9. Uploads são reprocessados, recebem nome aleatório e ficam fora da pasta pública.
+9. Uploads são reprocessados, convertidos para WebP e recebem nome aleatório. O arquivo original não é guardado; a foto convertida é pública.
 10. Contas privilegiadas exigem MFA e reautenticação em ações críticas.
 
 ## Situação dos controles
@@ -28,9 +28,12 @@ Referência obrigatória para todo módulo. Base: OWASP ASVS 5.0 nível 2, OWASP
 | Auditoria de dependências e testes no CI | Implementado | `.github/workflows/ci.yml` |
 | Login, confirmação de e-mail, recuperação, MFA | Implementado | `AuthTest` |
 | Perfis, permissões e trilha de auditoria | Implementado; a trilha é protegida na aplicação, não no banco | `AuthTest` |
-| Isolamento entre clientes e entre vendedores | Implementado | `MarketplaceTest` |
-| Uploads de fotos | Implementado, sem antivírus | `MarketplaceTest` |
-| Estoque sob concorrência | Implementado; 20 compras simultâneas em MySQL verificadas manualmente | `App\Services\Checkout` |
+| Isolamento entre clientes | Implementado | `LojaTest` |
+| Permissão em toda rota do painel | Implementado | `LojaTest` |
+| Exportação sem dados pessoais e sem fórmulas executáveis | Implementado | `LojaTest` |
+| Exclusão da conta pelo cliente | Implementado | `LojaTest` |
+| Uploads de fotos | Implementado, sem antivírus | `LojaTest` |
+| Estoque sob concorrência | Implementado; 20 compras simultâneas em MySQL, com cupom limitado, verificadas manualmente | `App\Services\Checkout` |
 | Webhook assinado, idempotência, valor e moeda | Implementado com respostas simuladas; falta homologar com o Mercado Pago | `MercadoPagoTest` |
 | Análise de segredos (Gitleaks) e estática | Pendente | |
 | Backup externo com restauração testada | Pendente | |
@@ -38,7 +41,7 @@ Referência obrigatória para todo módulo. Base: OWASP ASVS 5.0 nível 2, OWASP
 
 ## Critério de aceite de um módulo
 
-- Testes positivos e negativos, incluindo cliente contra cliente e vendedor contra vendedor.
+- Testes positivos e negativos, incluindo cliente contra cliente e perfil sem permissão.
 - CI aprovado e nenhuma vulnerabilidade alta ou crítica sem tratamento.
 - Migrations com reversão testada.
 - Esta tabela atualizada com evidência.

@@ -1,10 +1,19 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { Heart } from "lucide-react";
 import { useState } from "react";
 import { Shell } from "@/components/market/Shell";
-import { Notice, primaryButton, Thumb } from "@/components/market/ui";
+import { Price, ProductGrid, Stars } from "@/components/market/ProductGrid";
+import { Notice, primaryButton, secondaryButton, Thumb } from "@/components/market/ui";
 import { site } from "@/config/site";
-import { api, ApiError, money } from "@/lib/api";
-import { useAction, useCart, useUser, type ProductDetail } from "@/lib/market";
+import { api, ApiError } from "@/lib/api";
+import {
+  useAction,
+  useApi,
+  useCart,
+  useUser,
+  type ProductCard,
+  type ProductDetail,
+} from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/produto/$slug")({
@@ -23,7 +32,10 @@ export const Route = createFileRoute("/produto/$slug")({
     meta: loaderData
       ? [
           { title: `${loaderData.name} | LHK Imports` },
-          { name: "description", content: loaderData.description.slice(0, 155) },
+          {
+            name: "description",
+            content: (loaderData.summary ?? loaderData.description).slice(0, 155),
+          },
           { property: "og:title", content: loaderData.name },
           ...(loaderData.images[0]
             ? [{ property: "og:image", content: loaderData.images[0] }]
@@ -31,9 +43,37 @@ export const Route = createFileRoute("/produto/$slug")({
         ]
       : [],
     links: [{ rel: "canonical", href: `${site.url}/produto/${params.slug}` }],
+    scripts: loaderData
+      ? [{ type: "application/ld+json", children: productSchema(loaderData) }]
+      : [],
   }),
   component: Produto,
 });
+
+/** Dados estruturados para buscadores. "<" é escapado para o texto não fechar a tag. */
+function productSchema(product: ProductDetail): string {
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.summary ?? product.description,
+    image: product.images,
+    ...(product.brand && { brand: { "@type": "Brand", name: product.brand.name } }),
+    ...(product.rating.count > 0 && {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: product.rating.average,
+        reviewCount: product.rating.count,
+      },
+    }),
+    offers: product.variants.map((variant) => ({
+      "@type": "Offer",
+      price: (variant.price_cents / 100).toFixed(2),
+      priceCurrency: "BRL",
+      availability: `https://schema.org/${variant.stock > 0 ? "InStock" : "OutOfStock"}`,
+    })),
+  }).replace(/</g, "\\u003c");
+}
 
 function Produto() {
   const product = Route.useLoaderData();
@@ -45,14 +85,27 @@ function Produto() {
   );
   const [image, setImage] = useState(0);
   const variant = product.variants.find((item) => item.id === variantId);
-  const inCart =
-    cart?.stores.flatMap((s) => s.items).find((i) => i.variant_id === variantId)?.quantity ?? 0;
+  const inCart = cart?.items.find((item) => item.variant_id === variantId)?.quantity ?? 0;
   const add = useAction(
     () =>
       api("/carrinho", { method: "PUT", body: { variant_id: variantId, quantity: inCart + 1 } }),
     () => void navigate({ to: "/carrinho" }),
   );
+  const { data: favorites } = useApi<{ data: ProductCard[] }>(
+    "/favoritos",
+    Boolean(user?.email_verified),
+  );
+  const saved = favorites?.data.some((item) => item.id === product.id) ?? false;
+  const favorite = useAction(() =>
+    api(`/favoritos/${product.id}`, { method: saved ? "DELETE" : "PUT" }),
+  );
   if (!variant) return null;
+  const size = [product.height_cm, product.width_cm, product.length_cm];
+  const details = [
+    ["Código (SKU)", variant.sku],
+    ["Peso", product.weight_g && `${(product.weight_g / 1000).toLocaleString("pt-BR")} kg`],
+    ["Medidas (A × L × C)", size.every(Boolean) && `${size.join(" × ")} cm`],
+  ].filter((row): row is [string, string] => Boolean(row[1]));
   const soldOut = variant.stock <= inCart;
 
   return (
@@ -100,19 +153,21 @@ function Produto() {
           )}
         </div>
         <div>
-          {product.brand && <p className="text-sm text-gold">{product.brand}</p>}
+          {product.brand && <p className="text-sm text-gold">{product.brand.name}</p>}
           <h1 className="mt-1 font-display text-3xl text-foreground sm:text-4xl">{product.name}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Vendido por{" "}
-            <Link
-              to="/loja"
-              search={{ loja: product.store.slug }}
-              className="text-foreground underline"
-            >
-              {product.store.name}
-            </Link>
-          </p>
-          <p className="mt-6 text-3xl font-semibold text-gold">{money(variant.price_cents)}</p>
+          {product.rating.count > 0 && (
+            <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+              <Stars value={product.rating.average} />
+              {product.rating.average.toLocaleString("pt-BR")} ({product.rating.count}{" "}
+              {product.rating.count === 1 ? "avaliação" : "avaliações"})
+            </p>
+          )}
+          {product.summary && <p className="mt-4 text-muted-foreground">{product.summary}</p>}
+          <Price
+            price={variant.price_cents}
+            regular={variant.regular_cents}
+            className="mt-6 text-3xl"
+          />
           {product.variants.length > 1 && (
             <fieldset className="mt-6">
               <legend className="mb-2 text-sm text-muted-foreground">Opção</legend>
@@ -142,8 +197,7 @@ function Produto() {
               : variant.stock <= 3
                 ? `Últimas ${variant.stock} unidades`
                 : "Em estoque"}
-            {" · "}Frete {money(product.store.shipping_cents)}, até {product.store.shipping_days}{" "}
-            dias
+            {" · "}O frete é calculado no fechamento da compra.
           </p>
           <button
             type="button"
@@ -156,6 +210,18 @@ function Produto() {
               : soldOut
                 ? "Tudo já está no carrinho"
                 : "Adicionar ao carrinho"}
+          </button>
+          <button
+            type="button"
+            disabled={favorite.isPending}
+            onClick={() => (user ? favorite.mutate(undefined) : void navigate({ to: "/entrar" }))}
+            className={`${secondaryButton} mt-3 w-full sm:mt-6 sm:ml-3 sm:w-auto`}
+          >
+            <Heart
+              aria-hidden="true"
+              className={cn("h-4 w-4 text-gold", saved && "fill-current")}
+            />
+            {saved ? "Salvo" : "Salvar"}
           </button>
           {add.error && (
             <div className="mt-4">
@@ -170,8 +236,38 @@ function Produto() {
           <p className="mt-3 text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
             {product.description}
           </p>
+          {details.length > 0 && (
+            <dl className="mt-6 divide-y divide-border border-y border-border text-sm">
+              {details.map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="text-foreground">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
       </div>
+      {product.reviews.length > 0 && (
+        <section className="mt-16">
+          <h2 className="mb-6 font-display text-3xl text-foreground">Avaliações</h2>
+          <ul className="grid gap-4 md:grid-cols-2">
+            {product.reviews.map((review) => (
+              <li key={review.id} className="surface-panel rounded-2xl p-5 text-sm">
+                <Stars value={review.rating} />
+                {review.comment && <p className="mt-3 text-foreground">{review.comment}</p>}
+                <p className="mt-3 text-xs text-muted-foreground">{review.author}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {product.related.length > 0 && (
+        <section className="mt-16">
+          <h2 className="mb-6 font-display text-3xl text-foreground">Veja também</h2>
+          <ProductGrid products={product.related} />
+        </section>
+      )}
     </Shell>
   );
 }

@@ -10,8 +10,8 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -57,9 +57,9 @@ class User extends Authenticatable implements MustVerifyEmail
         $this->notify(new RedefinirSenha($token));
     }
 
-    public function store(): HasOne
+    public function favorites(): BelongsToMany
     {
-        return $this->hasOne(Store::class);
+        return $this->belongsToMany(Product::class, 'favorites');
     }
 
     public function addresses(): HasMany

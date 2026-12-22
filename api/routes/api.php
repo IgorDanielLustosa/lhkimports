@@ -1,12 +1,12 @@
 <?php
 
 use App\Http\Controllers\AccountController;
-use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\OrderController;
-use App\Http\Controllers\Seller;
 use App\Http\Controllers\WebhookController;
 use App\Models\Order;
 use App\Services\Payments;
@@ -17,6 +17,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/status', fn () => ['status' => 'ok']);
 
     Route::prefix('catalogo')->controller(CatalogController::class)->group(function (): void {
+        Route::get('/inicio', 'home');
         Route::get('/categorias', 'categories');
         Route::get('/produtos', 'index');
         Route::get('/produtos/{slug}', 'show');
@@ -43,6 +44,7 @@ Route::prefix('v1')->group(function (): void {
             Route::middleware('throttle:sensivel')->group(function (): void {
                 Route::post('/confirmar-senha', 'confirmPassword');
                 Route::put('/senha', 'updatePassword');
+                Route::post('/excluir', 'destroy');
                 Route::post('/mfa/confirmar', 'confirmMfa');
                 Route::post('/mfa/desativar', 'disableMfa');
             });
@@ -64,47 +66,72 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('/{id}', 'show');
                 Route::post('/{id}/pagar', 'pay');
                 Route::post('/{id}/cancelar', 'cancel');
-                Route::post('/{id}/entregas/{sellerOrderId}/confirmar', 'confirmDelivery')->whereNumber('sellerOrderId');
+                Route::post('/{id}/recebido', 'confirmDelivery');
+                Route::post('/{id}/solicitacoes', 'requestChange');
             });
 
-            Route::post('/loja', [Seller\StoreController::class, 'apply']);
-            Route::get('/loja', [Seller\StoreController::class, 'show']);
+            Route::post('/avaliacoes/{productId}', [OrderController::class, 'review'])->whereNumber('productId');
+            Route::get('/favoritos', [FavoriteController::class, 'index']);
+            Route::put('/favoritos/{id}', [FavoriteController::class, 'store'])->whereNumber('id');
+            Route::delete('/favoritos/{id}', [FavoriteController::class, 'destroy'])->whereNumber('id');
 
-            Route::prefix('loja')->middleware('vendedor')->group(function (): void {
-                Route::put('/', [Seller\StoreController::class, 'update']);
-                Route::get('/carteira', [Seller\StoreController::class, 'wallet']);
-                Route::post('/repasses', [Seller\StoreController::class, 'requestPayout'])->middleware('password.confirm');
-                Route::get('/pedidos', [Seller\OrderController::class, 'index']);
-                Route::post('/pedidos/{id}/enviar', [Seller\OrderController::class, 'ship'])->whereNumber('id');
+            // Toda rota do painel exige uma permissão, que por sua vez exige a verificação em duas etapas.
+            Route::prefix('admin')->whereNumber(['id', 'imageId', 'variantId'])->group(function (): void {
+                Route::controller(Admin\OrderController::class)->group(function (): void {
+                    Route::get('/pedidos', 'index')->middleware('permissao:pedidos.ver');
+                    Route::put('/pedidos/{order}/situacao', 'advance')->middleware('permissao:pedidos.operar');
+                    Route::post('/pedidos/{order}/reembolsar', 'refund')->middleware(['permissao:pagamentos.reembolsar', 'password.confirm']);
+                    Route::get('/solicitacoes', 'requests')->middleware('permissao:solicitacoes.gerir');
+                    Route::put('/solicitacoes/{id}', 'answer')->middleware('permissao:solicitacoes.gerir');
+                });
 
-                Route::prefix('produtos')->controller(Seller\ProductController::class)
-                    ->whereNumber(['id', 'variantId', 'imageId'])->group(function (): void {
-                        Route::get('/', 'index');
-                        Route::post('/', 'store');
-                        Route::get('/{id}', 'show');
-                        Route::put('/{id}', 'update');
-                        Route::post('/{id}/variacoes/{variantId}/estoque', 'moveStock');
-                        Route::post('/{id}/fotos', 'storeImage');
-                        Route::delete('/{id}/fotos/{imageId}', 'destroyImage');
+                Route::controller(Admin\ProductController::class)->group(function (): void {
+                    Route::middleware('permissao:produtos.gerir')->group(function (): void {
+                        Route::get('/produtos', 'index');
+                        Route::post('/produtos', 'store');
+                        Route::get('/produtos/{id}', 'show');
+                        Route::put('/produtos/{id}', 'update');
+                        Route::post('/produtos/{id}/fotos', 'storeImage');
+                        Route::delete('/produtos/{id}/fotos/{imageId}', 'destroyImage');
+                        Route::post('/categorias', 'storeCategory');
+                        Route::delete('/categorias/{id}', 'destroyCategory');
+                        Route::post('/marcas', 'storeBrand');
                     });
-            });
+                    Route::post('/estoque/{variantId}', 'moveStock')->middleware('permissao:estoque.gerir');
+                    Route::get('/estoque/movimentos', 'movements')->middleware('permissao:estoque.gerir');
+                });
 
-            Route::prefix('admin')->controller(AdminController::class)->whereNumber('id')->group(function (): void {
-                Route::get('/resumo', 'summary')->middleware('permissao:pedidos.ver');
-                Route::get('/pedidos', 'orders')->middleware('permissao:pedidos.ver');
-                Route::post('/entregas/{id}/confirmar', 'deliver')->middleware('permissao:pedidos.ver');
-                Route::post('/pedidos/{order}/reembolsar', 'refund')->middleware(['permissao:pedidos.reembolsar', 'password.confirm']);
-                Route::get('/lojas', 'stores')->middleware('permissao:lojas.gerir');
-                Route::put('/lojas/{id}', 'updateStore')->middleware('permissao:lojas.gerir');
-                Route::put('/lojas/{id}/comissao', 'updateCommission')->middleware(['permissao:comissoes.gerir', 'password.confirm']);
-                Route::get('/produtos', 'products')->middleware('permissao:produtos.moderar');
-                Route::put('/produtos/{id}', 'moderateProduct')->middleware('permissao:produtos.moderar');
-                Route::post('/categorias', 'storeCategory')->middleware('permissao:categorias.gerir');
-                Route::get('/repasses', 'payouts')->middleware('permissao:repasses.gerir');
-                Route::put('/repasses/{id}', 'settlePayout')->middleware(['permissao:repasses.gerir', 'password.confirm']);
-                Route::get('/usuarios', 'users')->middleware('permissao:usuarios.gerir');
-                Route::put('/usuarios/{id}', 'updateUser')->middleware(['permissao:usuarios.gerir', 'password.confirm']);
-                Route::get('/auditoria', 'audit')->middleware('permissao:auditoria.ver');
+                Route::controller(Admin\ReportController::class)->group(function (): void {
+                    Route::get('/pendencias', 'pending')->middleware('permissao:pedidos.ver');
+                    Route::get('/estoque/baixo', 'stock')->middleware('permissao:estoque.gerir');
+                    Route::get('/relatorio', 'show')->middleware('permissao:relatorios.ver');
+                    Route::get('/exportar/{type}', 'export')->whereIn('type', ['pedidos', 'estoque'])->middleware('permissao:relatorios.ver');
+                });
+
+                Route::controller(Admin\StoreController::class)->group(function (): void {
+                    Route::middleware('permissao:promocoes.gerir')->group(function (): void {
+                        Route::get('/cupons', 'coupons');
+                        Route::post('/cupons', 'saveCoupon');
+                        Route::put('/cupons/{id}', 'saveCoupon');
+                    });
+                    Route::middleware('permissao:entregas.gerir')->group(function (): void {
+                        Route::get('/entregas', 'shippingMethods');
+                        Route::post('/entregas', 'saveShippingMethod');
+                        Route::put('/entregas/{id}', 'saveShippingMethod');
+                    });
+                    Route::middleware('permissao:vitrine.gerir')->group(function (): void {
+                        Route::get('/banners', 'banners');
+                        Route::post('/banners', 'saveBanner');
+                        Route::post('/banners/{id}', 'saveBanner');
+                        Route::delete('/banners/{id}', 'destroyBanner');
+                        Route::get('/avaliacoes', 'reviews');
+                        Route::put('/avaliacoes/{id}', 'moderateReview');
+                    });
+                    Route::get('/clientes', 'customers')->middleware('permissao:clientes.ver');
+                    Route::get('/usuarios', 'users')->middleware('permissao:usuarios.gerir');
+                    Route::put('/usuarios/{id}', 'updateUser')->middleware(['permissao:usuarios.gerir', 'password.confirm']);
+                    Route::get('/auditoria', 'audit')->middleware('permissao:auditoria.ver');
+                });
             });
         });
     });
@@ -113,7 +140,7 @@ Route::prefix('v1')->group(function (): void {
     if (app()->environment('local', 'testing')) {
         Route::post('/dev/pedidos/{id}/pagar', function (Request $request, string $id, Payments $payments) {
             $order = $request->user()->orders()->findOrFail($id);
-            abort_unless(config('marketplace.gateway') === 'simulado', 404);
+            abort_unless(config('loja.gateway') === 'simulado', 404);
             $payments->receive('dev-'.Order::findOrFail($order->id)->id, 'sim-'.$order->id);
 
             return ['message' => 'Pagamento simulado.'];

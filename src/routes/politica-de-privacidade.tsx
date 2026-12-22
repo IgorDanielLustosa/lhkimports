@@ -36,7 +36,7 @@ function Privacidade() {
             <h2 className="text-lg font-semibold text-foreground">1. Dados coletados</h2>
             <p className="mt-3">
               Na conta: nome, e-mail e senha, guardada de forma que não pode ser lida. Na compra:
-              endereço, telefone, produtos e valores. Para vender: CPF ou CNPJ, guardado com
+              endereço, telefone, produtos e valores. O endereço do pedido é guardado com
               criptografia. Por segurança, registramos o endereço IP e o navegador usados nos
               acessos.
             </p>
@@ -54,9 +54,9 @@ function Privacidade() {
           <section>
             <h2 className="text-lg font-semibold text-foreground">3. Com quem compartilhamos</h2>
             <p className="mt-3">
-              A loja que vendeu o produto recebe nome, telefone e endereço para fazer a entrega. O
-              pagamento é feito no Mercado Pago; não recebemos nem guardamos os dados do cartão. Não
-              vendemos dados pessoais.
+              A transportadora recebe nome, telefone e endereço para fazer a entrega. O pagamento é
+              feito no Mercado Pago; não recebemos nem guardamos os dados do cartão. Não vendemos
+              dados pessoais.
             </p>
           </section>
           <section>

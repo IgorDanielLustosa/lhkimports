@@ -4,12 +4,13 @@ namespace App\Services;
 
 use App\Models\Address;
 use App\Models\CartItem;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\ProductVariant;
-use App\Models\SellerOrder;
+use App\Models\ShippingMethod;
 use App\Models\User;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class Checkout
@@ -18,12 +19,10 @@ class Checkout
 
     public function __construct(private Inventory $inventory) {}
 
-    /** Resumo do carrinho com preços e frete atuais do banco. */
-    public function quote(User $user): array
+    /** Resumo do carrinho com preços, cupom e entrega atuais do banco. */
+    public function quote(User $user, ?string $couponCode = null, ?int $addressId = null, ?int $shippingId = null): array
     {
-        $items = $user->cartItems()->with('variant.product.store', 'variant.product.images')->orderBy('id')->get();
-
-        $lines = $items->map(fn (CartItem $item) => [
+        $lines = $user->cartItems()->with('variant.product.images')->orderBy('id')->get()->map(fn (CartItem $item) => [
             'id' => $item->id,
             'variant_id' => $item->product_variant_id,
             'quantity' => $item->quantity,
@@ -31,35 +30,43 @@ class Checkout
             'slug' => $item->variant->product->slug,
             'variant' => $item->variant->name,
             'image' => $item->variant->product->images->first()?->url,
-            'price_cents' => $item->variant->price_cents,
+            'price_cents' => $item->variant->currentPrice(),
             'stock' => $item->variant->stock,
             'available' => $this->sellable($item->variant) && $item->variant->stock >= $item->quantity,
-            'store_id' => $item->variant->product->store_id,
         ]);
+        $items = $lines->sum(fn ($line) => $line['price_cents'] * $line['quantity']);
 
-        $stores = $items->map(fn (CartItem $item) => $item->variant->product->store)->unique('id')->map(fn ($store) => [
-            'id' => $store->id,
-            'name' => $store->name,
-            'shipping_cents' => $store->shipping_cents,
-            'shipping_days' => $store->shipping_days,
-            'items' => $lines->where('store_id', $store->id)->values(),
-        ])->values();
+        $options = collect();
+        if ($addressId !== null) {
+            $state = $user->addresses()->findOrFail($addressId)->state;
+            $options = ShippingMethod::where('active', true)->orderBy('price_cents')->get()
+                ->filter(fn (ShippingMethod $method) => $method->serves($state))
+                ->map(fn (ShippingMethod $method) => [
+                    'id' => $method->id, 'name' => $method->name, 'days' => $method->days, 'price_cents' => $method->priceFor($items),
+                ])->values();
+        }
+        $shipping = $options->firstWhere('id', $shippingId)['price_cents'] ?? null;
 
-        $itemsCents = $lines->sum(fn ($line) => $line['price_cents'] * $line['quantity']);
+        $coupon = $this->findCoupon($couponCode);
+        $couponError = filled($couponCode) ? ($coupon ? $coupon->problem($items) : 'Cupom não encontrado.') : null;
+        $discount = $coupon && ! $couponError ? $coupon->discount($items, $shipping ?? 0) : 0;
 
         return [
-            'stores' => $stores,
-            'items_cents' => $itemsCents,
-            'shipping_cents' => $stores->sum('shipping_cents'),
-            'total_cents' => $itemsCents + $stores->sum('shipping_cents'),
+            'items' => $lines,
+            'items_cents' => $items,
+            'shipping_options' => $options,
+            'shipping_cents' => $shipping,
+            'coupon_error' => $couponError,
+            'discount_cents' => $discount,
+            'total_cents' => $items + ($shipping ?? 0) - $discount,
             'available' => $lines->isNotEmpty() && $lines->every('available'),
         ];
     }
 
     /** Cria o pedido e reserva o estoque em uma única transação. */
-    public function place(User $user, int $addressId, string $idempotencyKey, int $expectedTotal): Order
+    public function place(User $user, int $addressId, int $shippingId, ?string $couponCode, string $idempotencyKey, int $expectedTotal): Order
     {
-        return DB::transaction(function () use ($user, $addressId, $idempotencyKey, $expectedTotal) {
+        return DB::transaction(function () use ($user, $addressId, $shippingId, $couponCode, $idempotencyKey, $expectedTotal) {
             // Um fechamento por vez para cada cliente.
             User::lockForUpdate()->findOrFail($user->id);
 
@@ -72,31 +79,43 @@ class Checkout
             $cart = $user->cartItems()->get()->keyBy('product_variant_id');
 
             if ($cart->isEmpty()) {
-                throw ValidationException::withMessages(['carrinho' => 'Seu carrinho está vazio.']);
+                $this->fail('carrinho', 'Seu carrinho está vazio.');
+            }
+
+            $method = ShippingMethod::find($shippingId);
+            if (! $method?->serves($address->state)) {
+                $this->fail('entrega', 'Escolha uma forma de entrega disponível para o endereço.');
             }
 
             // Bloqueio sempre na mesma ordem, para evitar impasse entre compras simultâneas.
+            $coupon = filled($couponCode) ? $this->findCoupon($couponCode, lock: true) : null;
             $variants = ProductVariant::whereIn('id', $cart->keys())->orderBy('id')->lockForUpdate()->get();
-            $variants->load('product.store');
+            $variants->load('product');
 
             foreach ($variants as $variant) {
                 if (! $this->sellable($variant) || $variant->stock < $cart[$variant->id]->quantity) {
-                    throw ValidationException::withMessages([
-                        'carrinho' => "\"{$variant->product->name}\" não está mais disponível nessa quantidade.",
-                    ]);
-                }
-                if ($variant->product->store->user_id === $user->id) {
-                    throw ValidationException::withMessages(['carrinho' => 'Você não pode comprar da sua própria loja.']);
+                    $this->fail('carrinho', "\"{$variant->product->name}\" não está mais disponível nessa quantidade.");
                 }
             }
 
-            $byStore = $variants->groupBy('product.store_id');
-            $sumItems = fn (Collection $group) => $group->sum(fn ($v) => $v->price_cents * $cart[$v->id]->quantity);
-            $items = $sumItems($variants);
-            $shipping = $byStore->sum(fn (Collection $group) => $group->first()->product->store->shipping_cents);
+            $items = $variants->sum(fn ($v) => $v->currentPrice() * $cart[$v->id]->quantity);
+            $shipping = $method->priceFor($items);
+            $discount = 0;
 
-            if ($items + $shipping !== $expectedTotal) {
-                throw ValidationException::withMessages(['total' => 'O valor do pedido mudou. Revise o carrinho antes de continuar.']);
+            if (filled($couponCode)) {
+                if ($problem = $coupon ? $coupon->problem($items) : 'Cupom não encontrado.') {
+                    $this->fail('cupom', $problem);
+                }
+                $discount = $coupon->discount($items, $shipping);
+                $coupon->increment('uses');
+            }
+
+            $total = $items + $shipping - $discount;
+            if ($total !== $expectedTotal) {
+                $this->fail('total', 'O valor do pedido mudou. Revise o carrinho antes de continuar.');
+            }
+            if ($total < 100) {
+                $this->fail('total', 'O valor mínimo para pagamento é R$ 1,00.');
             }
 
             $order = Order::forceCreate([
@@ -104,40 +123,31 @@ class Checkout
                 'idempotency_key' => $idempotencyKey,
                 'status' => 'aguardando_pagamento',
                 'shipping_address' => $address->only($address->getFillable()),
+                'coupon_id' => $coupon?->id,
                 'items_cents' => $items,
+                'discount_cents' => $discount,
                 'shipping_cents' => $shipping,
-                'total_cents' => $items + $shipping,
+                'total_cents' => $total,
+                'shipping_method' => $method->name,
+                'shipping_days' => $method->days,
                 'expires_at' => now()->addMinutes(self::MINUTES_TO_PAY),
             ]);
 
-            foreach ($byStore as $storeId => $group) {
-                $store = $group->first()->product->store;
-                $storeItems = $sumItems($group);
-
-                $sellerOrder = SellerOrder::forceCreate([
-                    'order_id' => $order->id,
-                    'store_id' => $storeId,
-                    'status' => 'aguardando_pagamento',
-                    'items_cents' => $storeItems,
-                    'shipping_cents' => $store->shipping_cents,
-                    'commission_cents' => intdiv($storeItems * $store->commission_bps + 5000, 10000),
+            foreach ($variants as $variant) {
+                $quantity = $cart[$variant->id]->quantity;
+                $order->items()->forceCreate([
+                    'product_variant_id' => $variant->id,
+                    'product_name' => $variant->product->name,
+                    'variant_name' => $variant->name,
+                    'unit_price_cents' => $variant->currentPrice(),
+                    'unit_cost_cents' => $variant->cost_cents,
+                    'quantity' => $quantity,
                 ]);
-
-                foreach ($group as $variant) {
-                    $quantity = $cart[$variant->id]->quantity;
-                    $sellerOrder->items()->forceCreate([
-                        'product_variant_id' => $variant->id,
-                        'product_name' => $variant->product->name,
-                        'variant_name' => $variant->name,
-                        'unit_price_cents' => $variant->price_cents,
-                        'quantity' => $quantity,
-                    ]);
-                    $this->inventory->move($variant->id, -$quantity, 'reserva', $order->id, $user->id);
-                }
+                $this->inventory->move($variant->id, -$quantity, 'reserva', $order->id, $user->id);
             }
 
             $user->cartItems()->delete();
-            app(OrderFlow::class)->record($order, 'aguardando_pagamento', userId: $user->id);
+            app(OrderFlow::class)->record($order, 'aguardando_pagamento', $user->id);
 
             return $order;
         }, attempts: 3);
@@ -145,6 +155,16 @@ class Checkout
 
     private function sellable(ProductVariant $variant): bool
     {
-        return $variant->active && $variant->product->status === 'ativo' && $variant->product->store->isApproved();
+        return $variant->active && $variant->product->status === 'ativo';
+    }
+
+    private function findCoupon(?string $code, bool $lock = false): ?Coupon
+    {
+        return blank($code) ? null : Coupon::where('code', Str::upper(trim($code)))->when($lock, fn ($q) => $q->lockForUpdate())->first();
+    }
+
+    private function fail(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
     }
 }

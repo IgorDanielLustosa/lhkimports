@@ -176,7 +176,6 @@ class AuthController extends Controller
             'mfa' => $user->hasMfa(),
             'role' => $user->role->value,
             'permissions' => $user->role->permissions(),
-            'store' => $user->store?->only('id', 'name', 'status'),
         ];
     }
 }

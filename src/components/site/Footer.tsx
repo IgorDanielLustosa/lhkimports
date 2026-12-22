@@ -8,7 +8,6 @@ import { messages, whatsappLink } from "@/lib/whatsapp";
 const links = [
   { label: "Início", href: "/#inicio" },
   { label: "Loja", href: "/loja" },
-  { label: "Vender", href: "/vender" },
   { label: "Minha conta", href: "/conta" },
   { label: "Como funciona", href: "/#como-funciona" },
   { label: "Categorias", href: "/#categorias" },

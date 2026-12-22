@@ -6,25 +6,28 @@ enum Role: string
 {
     case Cliente = 'cliente';
     case Atendimento = 'atendimento';
+    case Estoquista = 'estoquista';
     case Financeiro = 'financeiro';
     case Gerente = 'gerente';
     case Admin = 'admin';
+    case Proprietario = 'proprietario';
 
     /** @return list<string> */
     public function permissions(): array
     {
+        $admin = ['pedidos.ver', 'pedidos.operar', 'pagamentos.reembolsar', 'solicitacoes.gerir', 'produtos.gerir', 'estoque.gerir',
+            'custos.ver', 'promocoes.gerir', 'entregas.gerir', 'vitrine.gerir', 'clientes.ver', 'relatorios.ver', 'auditoria.ver'];
+
         return match ($this) {
             self::Cliente => [],
-            self::Atendimento => ['pedidos.ver'],
-            self::Financeiro => ['pedidos.ver', 'pedidos.reembolsar', 'repasses.gerir'],
-            self::Gerente => ['pedidos.ver', 'lojas.gerir', 'produtos.moderar', 'categorias.gerir'],
-            self::Admin => ['pedidos.ver', 'pedidos.reembolsar', 'repasses.gerir', 'lojas.gerir', 'produtos.moderar',
-                'categorias.gerir', 'comissoes.gerir', 'usuarios.gerir', 'auditoria.ver'],
+            self::Atendimento => ['pedidos.ver', 'solicitacoes.gerir', 'clientes.ver'],
+            self::Estoquista => ['pedidos.ver', 'pedidos.operar', 'produtos.gerir', 'estoque.gerir'],
+            self::Financeiro => ['pedidos.ver', 'pagamentos.reembolsar', 'custos.ver', 'relatorios.ver'],
+            self::Gerente => ['pedidos.ver', 'pedidos.operar', 'solicitacoes.gerir', 'produtos.gerir', 'estoque.gerir', 'custos.ver',
+                'promocoes.gerir', 'entregas.gerir', 'vitrine.gerir', 'clientes.ver', 'relatorios.ver'],
+            self::Admin => $admin,
+            // Só o proprietário define quem trabalha na loja e com qual perfil.
+            self::Proprietario => [...$admin, 'usuarios.gerir'],
         };
-    }
-
-    public function isStaff(): bool
-    {
-        return $this !== self::Cliente;
     }
 }

@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 import { Addresses } from "@/components/market/Addresses";
 import { PagedList } from "@/components/market/PagedList";
+import { ProductGrid } from "@/components/market/ProductGrid";
 import { PageTitle, RequireUser, Shell } from "@/components/market/Shell";
 import {
   Field,
@@ -16,11 +17,12 @@ import {
   Tabs,
 } from "@/components/market/ui";
 import { VerifyEmail } from "@/components/market/VerifyEmail";
-import { api, dateTime, money } from "@/lib/api";
-import { useAction, useApi, type Order, type User } from "@/lib/market";
+import { api, dateTime, money, orderNumber } from "@/lib/api";
+import { useAction, useApi, type Order, type ProductCard, type User } from "@/lib/market";
 
 const TABS = [
   { id: "pedidos", label: "Pedidos" },
+  { id: "favoritos", label: "Favoritos" },
   { id: "enderecos", label: "Endereços" },
   { id: "seguranca", label: "Segurança" },
 ];
@@ -71,7 +73,11 @@ function Account({ user }: { user: User }) {
         <Panel className="max-w-3xl">
           <Addresses />
         </Panel>
-      ) : user.email_verified ? (
+      ) : !user.email_verified ? (
+        <VerifyEmail />
+      ) : aba === "favoritos" ? (
+        <Favorites />
+      ) : (
         <PagedList<Order> path="/pedidos" empty="Você ainda não fez pedidos.">
           {(order) => (
             <Link
@@ -81,12 +87,11 @@ function Account({ user }: { user: User }) {
             >
               <span>
                 <span className="block text-foreground">
-                  {order.seller_orders
-                    .flatMap((part) => part.items)
-                    .map((item) => item.product_name)
-                    .join(", ")}
+                  {order.items.map((item) => item.product_name).join(", ")}
                 </span>
-                <span className="text-xs text-muted-foreground">{dateTime(order.created_at)}</span>
+                <span className="text-xs text-muted-foreground">
+                  {orderNumber(order.id)} · {dateTime(order.created_at)}
+                </span>
               </span>
               <span className="flex items-center gap-4">
                 <span>{money(order.total_cents)}</span>
@@ -95,10 +100,61 @@ function Account({ user }: { user: User }) {
             </Link>
           )}
         </PagedList>
-      ) : (
-        <VerifyEmail />
       )}
     </>
+  );
+}
+
+function Favorites() {
+  const { data, error } = useApi<{ data: ProductCard[] }>("/favoritos");
+  if (error) return <Notice tone="error">{error.message}</Notice>;
+  if (!data) return <p className="text-sm text-muted-foreground">Carregando…</p>;
+  if (data.data.length === 0)
+    return (
+      <p className="py-8 text-center text-sm text-muted-foreground">
+        Os produtos que você salvar aparecem aqui.
+      </p>
+    );
+  return <ProductGrid products={data.data} />;
+}
+
+function DeleteAccount() {
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const remove = useAction(
+    (body: unknown) => api("/conta/excluir", { method: "POST", body }),
+    () => {
+      client.clear();
+      void navigate({ to: "/" });
+    },
+  );
+  return (
+    <Panel title="Excluir conta" className="lg:col-span-2">
+      <form
+        className="max-w-md space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (window.confirm("Excluir sua conta? Não é possível desfazer."))
+            remove.mutate(Object.fromEntries(new FormData(event.currentTarget)));
+        }}
+      >
+        <p className="text-sm text-muted-foreground">
+          Apagamos nome, e-mail, endereços, carrinho e favoritos. Os registros das compras são
+          mantidos pelo prazo exigido em lei.
+        </p>
+        <Field
+          label="Confirme sua senha"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+        />
+        {remove.error && <Notice tone="error">{remove.error.message}</Notice>}
+        <button type="submit" className={secondaryButton} disabled={remove.isPending}>
+          Excluir minha conta
+        </button>
+      </form>
+    </Panel>
   );
 }
 
@@ -177,6 +233,7 @@ function Security({ user }: { user: User }) {
           </button>
         )}
       </Panel>
+      {user.role === "cliente" && <DeleteAccount />}
     </div>
   );
 }

@@ -82,6 +82,19 @@ export async function api<T>(path: string, { method = "GET", body }: Options = {
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 export const money = (cents: number) => brl.format(cents / 100);
 
+/** Baixa um arquivo da API usando a sessão atual. */
+export async function download(path: string, filename: string): Promise<void> {
+  const response = await fetch(`${API_URL}/v1${path}`, { credentials: "include" }).catch(
+    () => null,
+  );
+  if (!response?.ok) throw new ApiError("Não foi possível gerar o arquivo.", response?.status ?? 0);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 /** "1.234,56" → 123456. Retorna null quando o texto não é um valor. */
 export function parseMoney(text: string): number | null {
   const clean = text.replace(/[R$\s]/g, "");
@@ -91,6 +104,9 @@ export function parseMoney(text: string): number | null {
 }
 
 export const moneyInput = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+
+/** Final do identificador: suficiente para conversar sobre um pedido. */
+export const orderNumber = (id: string) => `#${id.slice(-8).toUpperCase()}`;
 
 export const dateTime = (value: string) =>
   new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });

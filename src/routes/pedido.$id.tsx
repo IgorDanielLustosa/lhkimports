@@ -7,11 +7,14 @@ import {
   Panel,
   primaryButton,
   secondaryButton,
+  Select,
   Status,
   statusLabel,
+  TextArea,
 } from "@/components/market/ui";
-import { api, dateTime, money } from "@/lib/api";
+import { api, dateTime, money, orderNumber } from "@/lib/api";
 import { useAction, useApi, type Order } from "@/lib/market";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/pedido/$id")({
   head: () => ({
@@ -53,7 +56,7 @@ function OrderView({ id }: { id: string }) {
         ← Meus pedidos
       </Link>
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-        <PageTitle>Pedido de {dateTime(order.created_at)}</PageTitle>
+        <PageTitle>Pedido {orderNumber(order.id)}</PageTitle>
         <Status value={order.status} />
       </div>
       {failure && (
@@ -61,56 +64,52 @@ function OrderView({ id }: { id: string }) {
           <Notice tone="error">{failure.message}</Notice>
         </div>
       )}
+      <Progress status={order.status} />
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-5">
-          {order.seller_orders.map((part) => (
-            <Panel key={part.id}>
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold text-foreground">{part.store?.name}</h2>
-                <Status value={part.status} />
-              </div>
-              <ul className="space-y-2 text-sm">
-                {part.items.map((item) => (
-                  <li key={item.id} className="flex justify-between gap-4">
+          <Panel title="Produtos">
+            <ul className="space-y-3 text-sm">
+              {order.items.map((item) => (
+                <li key={item.id}>
+                  <div className="flex justify-between gap-4">
                     <span className="text-muted-foreground">
                       {item.quantity} × {item.product_name} ({item.variant_name})
                     </span>
                     <span className="whitespace-nowrap">
                       {money(item.unit_price_cents * item.quantity)}
                     </span>
-                  </li>
-                ))}
-              </ul>
-              {part.tracking_code && (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  {part.carrier}: <span className="text-foreground">{part.tracking_code}</span>
-                </p>
-              )}
-              {part.status === "enviado" && (
-                <button
-                  type="button"
-                  className={`${secondaryButton} mt-4`}
-                  disabled={act.isPending}
-                  onClick={() => {
-                    if (window.confirm("Confirma que recebeu os produtos desta loja?"))
-                      act.mutate(`entregas/${part.id}/confirmar`);
-                  }}
-                >
-                  Recebi este pedido
-                </button>
-              )}
-            </Panel>
-          ))}
+                  </div>
+                  {order.status === "entregue" && item.variant && (
+                    <ReviewForm productId={item.variant.product_id} />
+                  )}
+                </li>
+              ))}
+            </ul>
+            {order.tracking_code && (
+              <p className="mt-4 text-sm text-muted-foreground">
+                {order.carrier}: <span className="text-foreground">{order.tracking_code}</span>
+              </p>
+            )}
+            {order.status === "enviado" && (
+              <button
+                type="button"
+                className={`${secondaryButton} mt-4`}
+                disabled={act.isPending}
+                onClick={() =>
+                  window.confirm("Confirma que recebeu os produtos?") && act.mutate("recebido")
+                }
+              >
+                Recebi este pedido
+              </button>
+            )}
+          </Panel>
+          <Requests order={order} path={path} />
           {order.histories && (
             <Panel title="Histórico">
               <ol className="space-y-2 text-sm text-muted-foreground">
                 {order.histories.map((event) => (
                   <li key={event.id} className="flex justify-between gap-4">
-                    <span>
-                      {statusLabel(event.status)}
-                      {event.seller_order_id &&
-                        ` (${order.seller_orders.find((p) => p.id === event.seller_order_id)?.store?.name})`}
-                    </span>
+                    <span>{statusLabel(event.status)}</span>
                     <span>{dateTime(event.created_at)}</span>
                   </li>
                 ))}
@@ -146,10 +145,138 @@ function OrderView({ id }: { id: string }) {
             )}
           </Panel>
           <Panel title="Entrega">
+            <p className="mb-3 text-sm text-foreground">
+              {order.shipping_method}, até {order.shipping_days} dias
+            </p>
             <AddressText address={order.shipping_address} />
           </Panel>
         </div>
       </div>
     </>
+  );
+}
+
+const STEPS = [
+  { label: "Pedido feito", from: ["aguardando_pagamento"] },
+  { label: "Pago", from: ["pago"] },
+  { label: "Em preparação", from: ["em_preparacao", "pronto_para_envio"] },
+  { label: "Enviado", from: ["enviado"] },
+  { label: "Entregue", from: ["entregue"] },
+];
+
+function Progress({ status }: { status: string }) {
+  const current = STEPS.findIndex((step) => step.from.includes(status));
+  if (current < 0) return null;
+  return (
+    <ol aria-label="Andamento do pedido" className="mb-8 grid grid-cols-5 gap-2">
+      {STEPS.map((step, index) => (
+        <li key={step.label} aria-current={index === current ? "step" : undefined}>
+          <span
+            className={cn("block h-1.5 rounded-full", index <= current ? "bg-gold" : "bg-border")}
+          />
+          <span
+            className={cn(
+              "mt-2 block text-xs leading-tight",
+              index <= current ? "text-foreground" : "text-muted-foreground",
+            )}
+          >
+            {step.label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const REQUEST_TYPES: Record<string, string> = {
+  cancelamento: "Cancelamento",
+  troca: "Troca",
+  devolucao: "Devolução",
+};
+
+function Requests({ order, path }: { order: Order; path: string }) {
+  const send = useAction((body: unknown) => api(`${path}/solicitacoes`, { method: "POST", body }));
+  const requests = order.requests ?? [];
+  const types = ["pago", "em_preparacao", "pronto_para_envio"].includes(order.status)
+    ? ["cancelamento"]
+    : ["enviado", "entregue"].includes(order.status)
+      ? ["devolucao", "troca"]
+      : [];
+  const open = types.length > 0 && !requests.some((item) => item.status === "solicitada");
+  if (!open && requests.length === 0) return null;
+  return (
+    <Panel title="Cancelamento, troca ou devolução">
+      {requests.length > 0 && (
+        <ul className="mb-5 space-y-4 text-sm">
+          {requests.map((item) => (
+            <li key={item.id}>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-foreground">{REQUEST_TYPES[item.type]}</span>
+                <Status value={item.status} />
+              </div>
+              <p className="mt-1 text-muted-foreground">{item.reason}</p>
+              {item.answer && <p className="mt-1 text-foreground">Resposta: {item.answer}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && (
+        <details>
+          <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+            Fazer uma solicitação
+          </summary>
+          <form
+            className="mt-4 space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              send.mutate(Object.fromEntries(new FormData(event.currentTarget)));
+            }}
+          >
+            <Select label="O que você precisa" name="type">
+              {types.map((type) => (
+                <option key={type} value={type}>
+                  {REQUEST_TYPES[type]}
+                </option>
+              ))}
+            </Select>
+            <TextArea label="Motivo" name="reason" required minLength={5} maxLength={1000} />
+            {send.error && <Notice tone="error">{send.error.message}</Notice>}
+            <button type="submit" className={secondaryButton} disabled={send.isPending}>
+              Enviar solicitação
+            </button>
+          </form>
+        </details>
+      )}
+    </Panel>
+  );
+}
+
+function ReviewForm({ productId }: { productId: number }) {
+  const send = useAction((body: unknown) =>
+    api<{ message: string }>(`/avaliacoes/${productId}`, { method: "POST", body }),
+  );
+  if (send.data) return <p className="mt-2 text-sm text-emerald-300">{send.data.message}</p>;
+  return (
+    <details className="mt-1">
+      <summary className="cursor-pointer text-gold">Avaliar produto</summary>
+      <form
+        className="mt-3 space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          send.mutate(Object.fromEntries(new FormData(event.currentTarget)));
+        }}
+      >
+        <Select label="Nota" name="rating" defaultValue="5">
+          {[5, 4, 3, 2, 1].map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </Select>
+        <TextArea label="Comentário (opcional)" name="comment" maxLength={1000} />
+        {send.error && <Notice tone="error">{send.error.message}</Notice>}
+        <button type="submit" className={secondaryButton} disabled={send.isPending}>
+          Enviar avaliação
+        </button>
+      </form>
+    </details>
   );
 }

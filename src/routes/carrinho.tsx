@@ -26,7 +26,7 @@ function CartView() {
   );
   if (error) return <Notice tone="error">{error.message}</Notice>;
   if (!cart) return <p className="text-sm text-muted-foreground">Carregando…</p>;
-  if (cart.stores.length === 0)
+  if (cart.items.length === 0)
     return (
       <div className="py-12 text-center">
         <p className="mb-6 text-muted-foreground">Seu carrinho está vazio.</p>
@@ -42,80 +42,75 @@ function CartView() {
     <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
       <div className="space-y-5">
         {update.error && <Notice tone="error">{update.error.message}</Notice>}
-        {cart.stores.map((store) => (
-          <Panel key={store.id} title={store.name}>
-            <ul className="divide-y divide-border">
-              {store.items.map((item) => (
-                <li key={item.id} className="flex gap-4 py-4 first:pt-0">
-                  <Thumb src={item.image} className="h-20 w-20 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      to="/produto/$slug"
-                      params={{ slug: item.slug }}
-                      className="text-foreground hover:text-gold"
+        <Panel>
+          <ul className="divide-y divide-border">
+            {cart.items.map((item) => (
+              <li key={item.id} className="flex gap-4 py-4 first:pt-0">
+                <Thumb src={item.image} className="h-20 w-20 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    to="/produto/$slug"
+                    params={{ slug: item.slug }}
+                    className="text-foreground hover:text-gold"
+                  >
+                    {item.product}
+                  </Link>
+                  <p className="text-xs text-muted-foreground">{item.variant}</p>
+                  {!item.available && (
+                    <p className="mt-1 text-xs text-red-300">
+                      {item.stock > 0
+                        ? `Só há ${item.stock} em estoque. Diminua a quantidade.`
+                        : "Indisponível. Remova para continuar."}
+                    </p>
+                  )}
+                  <div className="mt-3 flex items-center gap-2">
+                    <button
+                      type="button"
+                      aria-label={`Diminuir ${item.product}`}
+                      disabled={update.isPending || item.quantity <= 1}
+                      onClick={() =>
+                        update.mutate({
+                          variant_id: item.variant_id,
+                          quantity: item.quantity - 1,
+                        })
+                      }
+                      className={round}
                     >
-                      {item.product}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">{item.variant}</p>
-                    {!item.available && (
-                      <p className="mt-1 text-xs text-red-300">
-                        {item.stock > 0
-                          ? `Só há ${item.stock} em estoque. Diminua a quantidade.`
-                          : "Indisponível. Remova para continuar."}
-                      </p>
-                    )}
-                    <div className="mt-3 flex items-center gap-2">
-                      <button
-                        type="button"
-                        aria-label={`Diminuir ${item.product}`}
-                        disabled={update.isPending || item.quantity <= 1}
-                        onClick={() =>
-                          update.mutate({
-                            variant_id: item.variant_id,
-                            quantity: item.quantity - 1,
-                          })
-                        }
-                        className={round}
-                      >
-                        <Minus className="h-4 w-4" />
-                      </button>
-                      <span className="w-6 text-center text-sm tabular-nums">{item.quantity}</span>
-                      <button
-                        type="button"
-                        aria-label={`Aumentar ${item.product}`}
-                        disabled={update.isPending || item.quantity >= item.stock}
-                        onClick={() =>
-                          update.mutate({
-                            variant_id: item.variant_id,
-                            quantity: item.quantity + 1,
-                          })
-                        }
-                        className={round}
-                      >
-                        <Plus className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Remover ${item.product}`}
-                        disabled={update.isPending}
-                        onClick={() => update.mutate({ variant_id: item.variant_id, quantity: 0 })}
-                        className="ml-1 p-2.5 text-muted-foreground hover:text-red-300"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span className="w-6 text-center text-sm tabular-nums">{item.quantity}</span>
+                    <button
+                      type="button"
+                      aria-label={`Aumentar ${item.product}`}
+                      disabled={update.isPending || item.quantity >= item.stock}
+                      onClick={() =>
+                        update.mutate({
+                          variant_id: item.variant_id,
+                          quantity: item.quantity + 1,
+                        })
+                      }
+                      className={round}
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remover ${item.product}`}
+                      disabled={update.isPending}
+                      onClick={() => update.mutate({ variant_id: item.variant_id, quantity: 0 })}
+                      className="ml-1 p-2.5 text-muted-foreground hover:text-red-300"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
-                  <span className="text-sm whitespace-nowrap text-foreground">
-                    {money(item.price_cents * item.quantity)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="border-t border-border pt-4 text-sm text-muted-foreground">
-              Frete desta loja: {money(store.shipping_cents)}, até {store.shipping_days} dias
-            </p>
-          </Panel>
-        ))}
+                </div>
+                <span className="text-sm whitespace-nowrap text-foreground">
+                  {money(item.price_cents * item.quantity)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       </div>
       <Panel title="Resumo" className="lg:sticky lg:top-28">
         <Totals cart={cart} />

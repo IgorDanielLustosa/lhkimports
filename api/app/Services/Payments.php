@@ -138,7 +138,7 @@ class Payments
 
         $payment->forceFill(['status' => 'reembolsado'])->save();
 
-        if ($order->status === 'pago') {
+        if (! in_array($order->status, ['cancelado', 'reembolsado'], true)) {
             $this->flow->markRefunded($order, $userId);
         }
     }

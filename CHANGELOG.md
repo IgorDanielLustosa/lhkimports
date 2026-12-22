@@ -1,5 +1,19 @@
 # Histórico de mudanças
 
+## 2026-12-22: loja própria
+
+O marketplace deu lugar a uma loja de uma única empresa.
+
+- Removidos: vendedores, aprovação de lojas, comissões, saldos, repasses e a página Vender.
+- Catálogo: subcategorias, marcas, SKU, código de barras, preço promocional, custo, estoque mínimo, medidas, destaques e filtros.
+- Compra: cupons e formas de entrega por estado, com entrega grátis a partir de um valor.
+- Pedidos: preparação, pronto para envio, solicitações de cancelamento, troca e devolução.
+- Clientes: favoritos, avaliações e exclusão da conta.
+- Painel: menu lateral, pendências, relatórios, exportação em CSV, banners, clientes e equipe.
+- Perfis Proprietário e Estoquista. Só o proprietário muda perfis.
+
+As tabelas foram redesenhadas. O instalador para, sem alterar nada, se encontrar o banco da versão antiga.
+
 ## 2026-12-22: site do marketplace
 
 A loja fica "em preparação" até a API ser instalada.

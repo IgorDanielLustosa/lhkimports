@@ -10,12 +10,12 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
-use Tests\Concerns\BuildsMarketplace;
+use Tests\Concerns\BuildsShop;
 use Tests\TestCase;
 
 class MercadoPagoTest extends TestCase
 {
-    use BuildsMarketplace, RefreshDatabase;
+    use BuildsShop, RefreshDatabase;
 
     private array $remote = [];
 
@@ -23,7 +23,7 @@ class MercadoPagoTest extends TestCase
     {
         parent::setUp();
         Notification::fake();
-        config(['marketplace.gateway' => 'mercadopago', 'marketplace.mercadopago' => ['token' => 'teste', 'webhook_secret' => 'segredo']]);
+        config(['loja.gateway' => 'mercadopago', 'loja.mercadopago' => ['token' => 'teste', 'webhook_secret' => 'segredo']]);
         $this->app->forgetInstance(PaymentGateway::class);
         Http::preventStrayRequests();
         Http::fake([
@@ -34,7 +34,7 @@ class MercadoPagoTest extends TestCase
 
     private function order(): Order
     {
-        $order = $this->placeOrder($this->customer(), [$this->makeVariant($this->makeStore())->id => 1]);
+        $order = $this->placeOrder($this->customer(), [$this->makeVariant()->id => 1]);
         $this->remote = ['id' => 555, 'status' => 'approved', 'transaction_amount' => 60.00, 'currency_id' => 'BRL', 'external_reference' => $order->id];
 
         return $order;
@@ -58,19 +58,19 @@ class MercadoPagoTest extends TestCase
         $this->webhook('2')->assertOk();
         $this->assertSame('pago', $order->refresh()->status);
         $this->assertDatabaseCount('payment_events', 2);
-        $this->assertDatabaseCount('ledger_entries', 2);
+        $this->assertSame(1, $order->histories()->where('status', 'pago')->count());
     }
 
     public function test_sem_credenciais_nao_cria_pedido_nem_aceita_aviso(): void
     {
-        $variant = $this->makeVariant($this->makeStore());
+        $variant = $this->makeVariant();
         $user = $this->customer();
         $user->cartItems()->create(['product_variant_id' => $variant->id, 'quantity' => 1]);
-        config(['marketplace.mercadopago' => ['token' => '', 'webhook_secret' => '']]);
+        config(['loja.mercadopago' => ['token' => '', 'webhook_secret' => '']]);
         $this->app->forgetInstance(PaymentGateway::class);
 
         $this->actingAs($user)->postJson('/v1/pedidos', [
-            'address_id' => $this->makeAddress($user), 'idempotency_key' => (string) Str::uuid(), 'total_cents' => 6000,
+            'address_id' => $this->makeAddress($user), 'shipping_id' => $this->makeShipping()->id, 'idempotency_key' => (string) Str::uuid(), 'total_cents' => 6000,
         ])->assertStatus(503);
         $this->webhook(secret: '')->assertUnauthorized();
         $this->assertSame([0, 10], [Order::count(), $variant->refresh()->stock]);
@@ -103,6 +103,6 @@ class MercadoPagoTest extends TestCase
         $this->remote['status'] = 'charged_back';
         $this->webhook('2')->assertOk();
         $this->assertSame('reembolsado', $order->refresh()->status);
-        $this->assertSame(0, (int) $order->sellerOrders()->first()->store->ledgerEntries()->sum('amount_cents'));
+        $this->assertSame(10, $order->items()->first()->variant->stock);
     }
 }

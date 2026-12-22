@@ -28,3 +28,7 @@ A API em Laravel fica em [`api/`](api/README.md).
 A Hostinger publica automaticamente o que entra na `master`. Trabalhe em outra branch e só una à `master` com aprovação.
 
 Senhas e chaves ficam somente no painel da hospedagem ou em `.env` local, nunca no Git.
+
+## Documentos
+
+[Arquitetura](ARCHITECTURE.md) · [Banco de dados](DATABASE.md) · [Segurança](SECURITY_REQUIREMENTS.md) · [Testes](TESTING.md) · [Publicação](DEPLOYMENT.md) · [Backup](BACKUP_AND_RECOVERY.md) · [Incidentes](INCIDENT_RESPONSE.md) · [Próximas etapas](ROADMAP.md) · [Mudanças](CHANGELOG.md)

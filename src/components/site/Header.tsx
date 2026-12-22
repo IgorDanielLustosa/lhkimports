@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, ShoppingCart, UserRound, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { nav, site } from "@/config/site";
 import { messages, whatsappLink } from "@/lib/whatsapp";
@@ -46,6 +46,22 @@ export function Header() {
           </ul>
         </nav>
 
+        <div className="ml-auto flex items-center gap-1 lg:ml-0">
+          <a
+            href="/conta"
+            aria-label="Minha conta"
+            className="p-2 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <UserRound className="h-5 w-5" aria-hidden="true" />
+          </a>
+          <a
+            href="/carrinho"
+            aria-label="Carrinho"
+            className="p-2 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ShoppingCart className="h-5 w-5" aria-hidden="true" />
+          </a>
+        </div>
         <div className="hidden items-center gap-4 lg:flex">
           <InstagramLink />
           <a
@@ -64,7 +80,7 @@ export function Header() {
           aria-expanded={open}
           aria-controls="menu-mobile"
           aria-label={open ? "Fechar menu" : "Abrir menu"}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border text-foreground lg:hidden"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border text-foreground ml-2 lg:hidden"
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>

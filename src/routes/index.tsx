@@ -11,6 +11,7 @@ import { Faq } from "@/components/site/Faq";
 import { FinalCta } from "@/components/site/FinalCta";
 import { Footer } from "@/components/site/Footer";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
+import { Showcase } from "@/components/market/Showcase";
 import { site } from "@/config/site";
 import { faq } from "@/data/content";
 
@@ -87,6 +88,7 @@ function Home() {
           Compra assistida e produtos sob encomenda em Brasília e no Distrito Federal
         </h2>
         <Hero />
+        <Showcase />
         <HowItWorks />
         <ProductRequest />
         <Categories />

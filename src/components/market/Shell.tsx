@@ -4,14 +4,23 @@ import type { ReactNode } from "react";
 import { Footer } from "@/components/site/Footer";
 import { Logo } from "@/components/site/Logo";
 import { useCart, useUser, type User } from "@/lib/market";
+import { cn } from "@/lib/utils";
 import { PasswordGate } from "./PasswordGate";
 import { Notice, primaryButton } from "./ui";
 
-export function Shell({ children, search = "" }: { children: ReactNode; search?: string }) {
+export function Shell({
+  children,
+  search = "",
+  footer = true,
+}: {
+  children: ReactNode;
+  search?: string;
+  footer?: boolean;
+}) {
   const { data: user } = useUser();
   const { data: cart } = useCart();
   const navigate = useNavigate();
-  const count = cart?.stores.flatMap((s) => s.items).reduce((sum, i) => sum + i.quantity, 0) ?? 0;
+  const count = cart?.items.reduce((sum, i) => sum + i.quantity, 0) ?? 0;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -48,9 +57,6 @@ export function Shell({ children, search = "" }: { children: ReactNode; search?:
             <Link to="/loja" className="hidden hover:text-foreground sm:block">
               Loja
             </Link>
-            <Link to="/vender" className="hidden hover:text-foreground sm:block">
-              Vender
-            </Link>
             {user && user.permissions.length > 0 && (
               <Link to="/admin" className="hover:text-foreground">
                 Painel
@@ -61,7 +67,9 @@ export function Shell({ children, search = "" }: { children: ReactNode; search?:
               className="flex items-center gap-2 py-2 hover:text-foreground"
             >
               <UserRound className="h-5 w-5" aria-hidden="true" />
-              <span className="max-w-24 truncate">{user ? user.name.split(" ")[0] : "Entrar"}</span>
+              <span className={cn("max-w-24 truncate", user && "sr-only sm:not-sr-only")}>
+                {user ? user.name.split(" ")[0] : "Entrar"}
+              </span>
             </Link>
             <Link
               to="/carrinho"
@@ -79,7 +87,7 @@ export function Shell({ children, search = "" }: { children: ReactNode; search?:
         </div>
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8 sm:py-10">{children}</main>
-      <Footer />
+      {footer && <Footer />}
       <PasswordGate />
     </div>
   );

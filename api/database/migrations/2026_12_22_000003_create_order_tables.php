@@ -32,56 +32,99 @@ return new class extends Migration
             $table->unique(['user_id', 'product_variant_id']);
         });
 
+        Schema::create('shipping_methods', function (Blueprint $table) {
+            $table->id();
+            $table->string('name', 60);
+            $table->json('states')->nullable();
+            $table->unsignedInteger('price_cents');
+            $table->unsignedInteger('free_above_cents')->nullable();
+            $table->unsignedSmallInteger('days');
+            $table->boolean('active')->default(true);
+            $table->timestamps();
+        });
+
+        Schema::create('coupons', function (Blueprint $table) {
+            $table->id();
+            $table->string('code', 30)->unique();
+            $table->string('type', 20);
+            $table->unsignedInteger('value')->default(0);
+            $table->unsignedInteger('min_items_cents')->default(0);
+            $table->unsignedInteger('max_uses')->nullable();
+            $table->unsignedInteger('uses')->default(0);
+            $table->timestamp('starts_at')->nullable();
+            $table->timestamp('ends_at')->nullable();
+            $table->boolean('active')->default(true);
+            $table->timestamps();
+        });
+
         Schema::create('orders', function (Blueprint $table) {
             $table->ulid('id')->primary();
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
-            // Impede que um clique duplo crie dois pedidos.
             $table->uuid('idempotency_key');
-            $table->string('status', 20)->index();
-            // Cópia criptografada do endereço no momento da compra.
+            $table->string('status', 25)->index();
             $table->text('shipping_address');
+            $table->foreignId('coupon_id')->nullable()->constrained()->restrictOnDelete();
             $table->unsignedInteger('items_cents');
+            $table->unsignedInteger('discount_cents')->default(0);
             $table->unsignedInteger('shipping_cents');
             $table->unsignedInteger('total_cents');
+            $table->string('shipping_method', 60);
+            $table->unsignedSmallInteger('shipping_days');
+            $table->string('carrier', 60)->nullable();
+            $table->string('tracking_code', 60)->nullable();
             $table->timestamp('expires_at')->index();
-            $table->timestamp('paid_at')->nullable();
+            $table->timestamp('paid_at')->nullable()->index();
+            $table->timestamp('shipped_at')->nullable();
+            $table->timestamp('delivered_at')->nullable();
             $table->timestamps();
             $table->unique(['user_id', 'idempotency_key']);
         });
 
-        Schema::create('seller_orders', function (Blueprint $table) {
-            $table->id();
-            $table->foreignUlid('order_id')->constrained()->restrictOnDelete();
-            $table->foreignId('store_id')->constrained()->restrictOnDelete();
-            $table->string('status', 20)->index();
-            $table->unsignedInteger('items_cents');
-            $table->unsignedInteger('shipping_cents');
-            $table->unsignedInteger('commission_cents');
-            $table->string('carrier', 60)->nullable();
-            $table->string('tracking_code', 60)->nullable();
-            $table->timestamp('shipped_at')->nullable();
-            $table->timestamp('delivered_at')->nullable();
-            $table->timestamps();
-            $table->unique(['order_id', 'store_id']);
-        });
-
         Schema::create('order_items', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('seller_order_id')->constrained()->restrictOnDelete();
+            $table->foreignUlid('order_id')->constrained()->restrictOnDelete();
             $table->foreignId('product_variant_id')->constrained()->restrictOnDelete();
             $table->string('product_name', 160);
             $table->string('variant_name', 80);
             $table->unsignedInteger('unit_price_cents');
+            $table->unsignedInteger('unit_cost_cents')->nullable();
             $table->unsignedSmallInteger('quantity');
         });
 
         Schema::create('order_histories', function (Blueprint $table) {
             $table->id();
             $table->foreignUlid('order_id')->constrained()->restrictOnDelete();
-            $table->foreignId('seller_order_id')->nullable()->constrained()->restrictOnDelete();
-            $table->string('status', 20);
+            $table->string('status', 25);
             $table->foreignId('user_id')->nullable()->constrained()->restrictOnDelete();
             $table->timestamp('created_at');
+        });
+
+        Schema::create('order_requests', function (Blueprint $table) {
+            $table->id();
+            $table->foreignUlid('order_id')->constrained()->restrictOnDelete();
+            $table->foreignId('user_id')->constrained()->restrictOnDelete();
+            $table->string('type', 20);
+            $table->string('reason', 1000);
+            $table->string('status', 20)->default('solicitada')->index();
+            $table->string('answer', 1000)->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('reviews', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('product_id')->constrained()->restrictOnDelete();
+            $table->foreignId('user_id')->constrained()->restrictOnDelete();
+            $table->unsignedTinyInteger('rating');
+            $table->string('comment', 1000)->nullable();
+            $table->string('status', 20)->default('pendente')->index();
+            $table->timestamps();
+            $table->unique(['product_id', 'user_id']);
+        });
+
+        Schema::create('favorites', function (Blueprint $table) {
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('product_id')->constrained()->cascadeOnDelete();
+            $table->primary(['user_id', 'product_id']);
         });
 
         Schema::create('payments', function (Blueprint $table) {
@@ -109,35 +152,12 @@ return new class extends Migration
             $table->unique(['provider', 'event_id']);
         });
 
-        Schema::create('payouts', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('store_id')->constrained()->restrictOnDelete();
-            $table->unsignedInteger('amount_cents');
-            $table->string('status', 20)->index();
-            $table->string('reference', 100)->nullable();
-            $table->foreignId('processed_by')->nullable()->constrained('users')->restrictOnDelete();
-            $table->timestamp('processed_at')->nullable();
-            $table->timestamps();
-        });
-
         // Livro financeiro: só recebe inclusões. Correções geram novo lançamento.
-        Schema::create('ledger_entries', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('store_id')->constrained()->restrictOnDelete();
-            $table->foreignId('seller_order_id')->nullable()->constrained()->restrictOnDelete();
-            $table->foreignId('payout_id')->nullable()->constrained()->restrictOnDelete();
-            $table->string('type', 30);
-            $table->integer('amount_cents');
-            $table->timestamp('created_at');
-            $table->unique(['seller_order_id', 'type']);
-            $table->unique(['payout_id', 'type']);
-            $table->index('store_id');
-        });
     }
 
     public function down(): void
     {
-        foreach (['ledger_entries', 'payouts', 'payment_events', 'payments', 'order_histories', 'order_items', 'seller_orders', 'orders', 'cart_items', 'addresses'] as $table) {
+        foreach (['payment_events', 'payments', 'favorites', 'reviews', 'order_requests', 'order_histories', 'order_items', 'orders', 'coupons', 'shipping_methods', 'cart_items', 'addresses'] as $table) {
             Schema::dropIfExists($table);
         }
     }

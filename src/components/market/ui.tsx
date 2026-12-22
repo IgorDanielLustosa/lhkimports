@@ -1,4 +1,9 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 import { useId } from "react";
 import type { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -41,6 +46,47 @@ export function Field({ label, hint, error, className, ...input }: FieldProps) {
         </p>
       )}
     </div>
+  );
+}
+
+export function Select({
+  label,
+  className,
+  children,
+  ...select
+}: SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+  return (
+    <label className={cn("block text-sm text-muted-foreground", className)}>
+      <span className="mb-1.5 block">{label}</span>
+      <select className={cn(inputClass, "[&>option]:bg-card")} {...select}>
+        {children}
+      </select>
+    </label>
+  );
+}
+
+export function TextArea({
+  label,
+  className,
+  ...area
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
+  return (
+    <label className={cn("block text-sm text-muted-foreground", className)}>
+      <span className="mb-1.5 block">{label}</span>
+      <textarea rows={3} className={inputClass} {...area} />
+    </label>
+  );
+}
+
+export function Check({
+  label,
+  ...input
+}: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  return (
+    <label className="flex items-center gap-2 py-3 text-sm text-muted-foreground">
+      <input type="checkbox" className="accent-gold" {...input} />
+      {label}
+    </label>
   );
 }
 
@@ -93,17 +139,19 @@ const STATUS: Record<string, [string, "ok" | "wait" | "bad"]> = {
   entregue: ["Entregue", "ok"],
   cancelado: ["Cancelado", "bad"],
   reembolsado: ["Reembolsado", "bad"],
-  pendente: ["Em análise", "wait"],
-  aprovada: ["Aprovada", "ok"],
-  recusada: ["Recusada", "bad"],
-  suspensa: ["Suspensa", "bad"],
+  em_preparacao: ["Em preparação", "ok"],
+  pronto_para_envio: ["Pronto para envio", "ok"],
+  reembolso_pendente: ["Devolver valor", "bad"],
   rascunho: ["Rascunho", "wait"],
   ativo: ["À venda", "ok"],
-  bloqueado: ["Bloqueado", "bad"],
-  solicitado: ["Solicitado", "wait"],
-  recusado: ["Recusado", "bad"],
-  aprovado: ["Aprovado", "ok"],
-  reembolso_pendente: ["Devolver valor", "bad"],
+  arquivado: ["Arquivado", "bad"],
+  solicitada: ["Em análise", "wait"],
+  aprovada: ["Aprovada", "ok"],
+  recusada: ["Recusada", "bad"],
+  concluida: ["Concluída", "ok"],
+  pendente: ["Em análise", "wait"],
+  publicada: ["Publicada", "ok"],
+  oculta: ["Oculta", "bad"],
 };
 
 export const statusLabel = (status: string) => STATUS[status]?.[0] ?? status;

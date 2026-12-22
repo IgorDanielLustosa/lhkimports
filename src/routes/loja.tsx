@@ -1,16 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SlidersHorizontal } from "lucide-react";
 import { PageTitle, Shell } from "@/components/market/Shell";
-import { primaryButton, secondaryButton, Thumb } from "@/components/market/ui";
+import { ProductGrid } from "@/components/market/ProductGrid";
+import { Check, Field, primaryButton, secondaryButton, Select } from "@/components/market/ui";
 import { site } from "@/config/site";
-import { api, money } from "@/lib/api";
-import type { Category, ProductCard } from "@/lib/market";
+import { api, moneyInput, parseMoney } from "@/lib/api";
+import type { Brand, Category, ProductCard } from "@/lib/market";
 import { cn } from "@/lib/utils";
 
 const ORDERS = ["recentes", "menor-preco", "maior-preco"] as const;
 type Search = {
   busca?: string;
   categoria?: string;
-  loja?: string;
+  marca?: string;
+  min?: number;
+  max?: number;
+  disponivel?: 1;
   ordem?: (typeof ORDERS)[number];
   page?: number;
 };
@@ -24,12 +29,19 @@ export const Route = createFileRoute("/loja")({
         ? String(value).slice(0, 80)
         : "";
     };
+    const cents = (key: string) => {
+      const value = Math.trunc(Number(raw[key]));
+      return value > 0 ? value : 0;
+    };
     const page = Math.trunc(Number(raw["page"]));
     const ordem = ORDERS.find((order) => order === raw["ordem"]);
     return {
       ...(text("busca") && { busca: text("busca") }),
       ...(text("categoria") && { categoria: text("categoria") }),
-      ...(text("loja") && { loja: text("loja") }),
+      ...(text("marca") && { marca: text("marca") }),
+      ...(cents("min") && { min: cents("min") }),
+      ...(cents("max") && { max: cents("max") }),
+      ...(raw["disponivel"] ? { disponivel: 1 as const } : {}),
       ...(ordem && ordem !== "recentes" && { ordem }),
       ...(page > 1 && { page }),
     };
@@ -41,14 +53,14 @@ export const Route = createFileRoute("/loja")({
     );
     const [products, categories] = await Promise.all([
       api<Result>(`/catalogo/produtos?${query}`),
-      api<{ data: Category[] }>("/catalogo/categorias"),
+      api<{ data: Category[]; brands: Brand[] }>("/catalogo/categorias"),
     ]);
-    return { products, categories: categories.data };
+    return { products, categories: categories.data, brands: categories.brands };
   },
   head: () => ({
     meta: [
       { title: "Loja | LHK Imports" },
-      { name: "description", content: "Produtos de lojas parceiras da LHK Imports." },
+      { name: "description", content: "Produtos à venda na LHK Imports." },
     ],
     links: [{ rel: "canonical", href: `${site.url}/loja` }],
   }),
@@ -57,12 +69,16 @@ export const Route = createFileRoute("/loja")({
 });
 
 function Loja() {
-  const { products, categories } = Route.useLoaderData();
+  const { products, categories, brands } = Route.useLoaderData();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const { page: _page, ...filters } = search;
   const { categoria: _categoria, ...withoutCategory } = filters;
   const current = categories.find((category) => category.slug === search.categoria);
+  const parent = current?.parent_id ?? current?.id ?? null;
+  // Categorias principais e, dentro de uma delas, as subcategorias.
+  const visible = categories.filter((c) => c.parent_id === null || c.parent_id === parent);
+  const filtering = Boolean(search.marca || search.min || search.max || search.disponivel);
   const pill = "rounded-full border px-4 py-2 text-sm whitespace-nowrap transition-colors";
   const active = "border-gold bg-accent text-foreground";
   const idle = "border-border text-muted-foreground hover:text-foreground";
@@ -82,7 +98,7 @@ function Loja() {
         >
           Todas
         </Link>
-        {categories.map((category) => (
+        {visible.map((category) => (
           <Link
             key={category.id}
             to="/loja"
@@ -93,6 +109,80 @@ function Loja() {
           </Link>
         ))}
       </nav>
+      <details className="group mb-6" open={filtering || undefined}>
+        <summary className={`${secondaryButton} cursor-pointer list-none`}>
+          <SlidersHorizontal className="h-4 w-4 text-gold" aria-hidden="true" />
+          Filtros{filtering && " ativos"}
+        </summary>
+        <form
+          key={JSON.stringify(filters)}
+          className="mt-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const { marca: _m, min: _min, max: _max, disponivel: _d, ...rest } = filters;
+            const marca = String(form.get("marca") ?? "");
+            const min = parseMoney(String(form.get("min") ?? ""));
+            const max = parseMoney(String(form.get("max") ?? ""));
+            void navigate({
+              search: {
+                ...rest,
+                ...(marca && { marca }),
+                ...(min && { min }),
+                ...(max && { max }),
+                ...(form.get("disponivel") && { disponivel: 1 as const }),
+              },
+            });
+          }}
+        >
+          {brands.length > 0 && (
+            <Select
+              label="Marca"
+              name="marca"
+              defaultValue={search.marca ?? ""}
+              className="col-span-2 sm:w-44"
+            >
+              <option value="">Todas</option>
+              {brands.map((brand) => (
+                <option key={brand.id} value={brand.slug}>
+                  {brand.name}
+                </option>
+              ))}
+            </Select>
+          )}
+          <Field
+            label="Preço de (R$)"
+            name="min"
+            inputMode="decimal"
+            defaultValue={search.min ? moneyInput(search.min) : ""}
+            className="sm:w-36"
+          />
+          <Field
+            label="até (R$)"
+            name="max"
+            inputMode="decimal"
+            defaultValue={search.max ? moneyInput(search.max) : ""}
+            className="sm:w-36"
+          />
+          <Check
+            label="Só com estoque"
+            name="disponivel"
+            defaultChecked={Boolean(search.disponivel)}
+          />
+          <button type="submit" className={secondaryButton}>
+            Filtrar
+          </button>
+          {filtering && (
+            <Link
+              to="/loja"
+              search={search.categoria ? { categoria: search.categoria } : {}}
+              className="py-3 text-center text-sm text-muted-foreground underline hover:text-foreground"
+            >
+              Limpar filtros
+            </Link>
+          )}
+        </form>
+      </details>
       <div className="mb-5 flex items-center justify-between gap-4 text-sm text-muted-foreground">
         <span>
           {products.meta.total} {products.meta.total === 1 ? "produto" : "produtos"}
@@ -121,27 +211,7 @@ function Loja() {
           </a>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-4">
-          {products.data.map((product) => (
-            <li key={product.slug}>
-              <Link
-                to="/produto/$slug"
-                params={{ slug: product.slug }}
-                className="surface-panel flex h-full flex-col overflow-hidden rounded-2xl transition-colors hover:border-gold/50"
-              >
-                <Thumb src={product.image} className="aspect-square w-full rounded-none text-3xl" />
-                <span className="flex flex-1 flex-col p-4">
-                  <span className="text-sm text-foreground sm:text-base">{product.name}</span>
-                  <span className="mt-1 text-xs text-muted-foreground">{product.store.name}</span>
-                  <span className="mt-auto pt-3 text-lg font-semibold text-gold">
-                    {money(product.price_cents)}
-                  </span>
-                  {!product.in_stock && <span className="text-xs text-red-300">Esgotado</span>}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <ProductGrid products={products.data} />
       )}
       {products.meta.pages > 1 && (
         <nav aria-label="Páginas" className="mt-10 flex items-center justify-center gap-4 text-sm">

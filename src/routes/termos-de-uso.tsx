@@ -49,10 +49,11 @@ function Termos() {
           <section>
             <h2 className="text-lg font-semibold text-foreground">3. Compras na loja</h2>
             <p className="mt-3">
-              Os produtos da loja são vendidos por lojas parceiras, identificadas em cada anúncio. O
-              pedido é confirmado depois da aprovação do pagamento e é cancelado se não for pago no
-              prazo. Compras pela internet podem ser canceladas em até 7 dias após o recebimento,
-              conforme o Código de Defesa do Consumidor. Para isso, fale com o atendimento.
+              Os produtos da loja são vendidos pela {site.name}. O pedido é confirmado depois da
+              aprovação do pagamento e é cancelado se não for pago no prazo. Compras pela internet
+              podem ser canceladas em até 7 dias após o recebimento, conforme o Código de Defesa do
+              Consumidor. O pedido de cancelamento, troca ou devolução é feito na página do pedido,
+              em Minha conta.
             </p>
           </section>
           <section>

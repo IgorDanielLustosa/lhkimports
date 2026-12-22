@@ -6,9 +6,7 @@ export function HowItWorks() {
     <section id="como-funciona" className="border-t border-border py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <Reveal>
-          <p className="text-xs tracking-[0.36em] text-gold/90 uppercase">
-            Como funciona
-          </p>
+          <p className="text-xs tracking-[0.36em] text-gold/90 uppercase">Como funciona</p>
           <h2 className="mt-6 max-w-2xl font-display text-4xl leading-tight text-foreground sm:text-5xl">
             Você escolhe. <span className="text-gradient-gold">Nós cuidamos do resto.</span>
           </h2>
@@ -22,22 +20,12 @@ export function HowItWorks() {
               delay={index * 90}
               className="relative bg-card/60 p-8 transition-colors duration-500 hover:bg-card"
             >
-              <span
-                aria-hidden="true"
-                className="font-display text-3xl text-gold/70"
-              >
+              <span aria-hidden="true" className="font-display text-3xl text-gold/70">
                 {step.number}
               </span>
-              <span
-                aria-hidden="true"
-                className="hairline-gold mt-5 block h-px w-12 opacity-70"
-              />
-              <h3 className="mt-5 text-lg font-semibold text-foreground">
-                {step.title}
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                {step.text}
-              </p>
+              <span aria-hidden="true" className="hairline-gold mt-5 block h-px w-12 opacity-70" />
+              <h3 className="mt-5 text-lg font-semibold text-foreground">{step.title}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
             </Reveal>
           ))}
         </ol>

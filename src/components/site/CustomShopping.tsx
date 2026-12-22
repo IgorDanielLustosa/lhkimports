@@ -19,19 +19,15 @@ export function CustomShopping() {
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-2 lg:gap-20">
         <div>
           <Reveal>
-            <p className="text-xs tracking-[0.36em] text-gold/90 uppercase">
-              Compra sob medida
-            </p>
+            <p className="text-xs tracking-[0.36em] text-gold/90 uppercase">Compra sob medida</p>
             <h2 className="mt-6 font-display text-4xl leading-tight text-foreground sm:text-5xl">
               Mais do que encontrar produtos.{" "}
-              <span className="text-gradient-gold">
-                Encontramos o que faz sentido para você.
-              </span>
+              <span className="text-gradient-gold">Encontramos o que faz sentido para você.</span>
             </h2>
             <p className="mt-6 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Você não precisa saber exatamente qual produto comprar. Conte o que
-              precisa, quanto pretende investir e para qual finalidade. Nossa equipe
-              pode ajudar a encontrar uma opção adequada ao seu objetivo.
+              Você não precisa saber exatamente qual produto comprar. Conte o que precisa, quanto
+              pretende investir e para qual finalidade. Nossa equipe pode ajudar a encontrar uma
+              opção adequada ao seu objetivo.
             </p>
           </Reveal>
 
@@ -64,10 +60,7 @@ export function CustomShopping() {
                   delay={index * 90}
                   className="flex items-start gap-4 border-b border-border pb-4 text-sm text-muted-foreground last:border-0 last:pb-0"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="mt-0.5 font-display text-base text-gold"
-                  >
+                  <span aria-hidden="true" className="mt-0.5 font-display text-base text-gold">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   {question}

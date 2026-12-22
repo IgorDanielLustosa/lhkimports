@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 import { site } from "@/config/site";
 
-
 interface SitemapEntry {
   path: string;
   changefreq?: "daily" | "weekly" | "monthly" | "yearly";

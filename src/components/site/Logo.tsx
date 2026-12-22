@@ -13,12 +13,8 @@ export function Logo({ className }: { className?: string }) {
         className="h-11 w-11 rounded-full object-cover ring-1 ring-gold/40"
       />
       <span className="flex flex-col leading-none">
-        <span className="font-display text-lg tracking-[0.18em] text-foreground">
-          LHK
-        </span>
-        <span className="text-[0.6rem] tracking-[0.42em] text-gold/80 uppercase">
-          Imports
-        </span>
+        <span className="font-display text-lg tracking-[0.18em] text-foreground">LHK</span>
+        <span className="text-[0.6rem] tracking-[0.42em] text-gold/80 uppercase">Imports</span>
       </span>
     </span>
   );

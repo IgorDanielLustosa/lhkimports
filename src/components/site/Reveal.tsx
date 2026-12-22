@@ -63,9 +63,7 @@ export function Reveal({
       style={{ transitionDelay: `${delay}ms` }}
       className={cn(
         "transition-[opacity,transform,clip-path] duration-700 ease-out motion-reduce:transition-none",
-        visible
-          ? "opacity-100 translate-y-0 scale-100 [clip-path:inset(0_0_0_0)]"
-          : hidden,
+        visible ? "opacity-100 translate-y-0 scale-100 [clip-path:inset(0_0_0_0)]" : hidden,
         className,
       )}
     >

@@ -60,9 +60,7 @@ export function Footer() {
         </nav>
 
         <div>
-          <h2 className="text-xs tracking-[0.28em] text-gold/90 uppercase">
-            Contato
-          </h2>
+          <h2 className="text-xs tracking-[0.28em] text-gold/90 uppercase">Contato</h2>
           <a
             href={whatsappLink(messages.general)}
             target="_blank"
@@ -76,17 +74,17 @@ export function Footer() {
             Região de atendimento
           </h3>
           <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-            Brasília e regiões do Distrito Federal e Entorno, incluindo Plano Piloto,
-            Águas Claras, Taguatinga, Ceilândia, Gama, Santa Maria, Lago Sul, Lago
-            Norte, Valparaíso de Goiás, Cidade Ocidental, Novo Gama e Luziânia.
+            Brasília e regiões do Distrito Federal e Entorno, incluindo Plano Piloto, Águas Claras,
+            Taguatinga, Ceilândia, Gama, Santa Maria, Lago Sul, Lago Norte, Valparaíso de Goiás,
+            Cidade Ocidental, Novo Gama e Luziânia.
           </p>
         </div>
       </div>
 
       <div className="border-t border-border">
         <div className="mx-auto max-w-7xl px-5 py-6 text-xs text-muted-foreground sm:px-8">
-          © {new Date().getFullYear()} {site.name}. Compras sob encomenda com
-          atendimento personalizado.
+          © {new Date().getFullYear()} {site.name}. Compras sob encomenda com atendimento
+          personalizado.
         </div>
       </div>
     </footer>

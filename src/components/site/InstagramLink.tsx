@@ -17,9 +17,7 @@ export function InstagramLink({ withLabel = false }: { withLabel?: boolean }) {
       aria-label={`Instagram de ${site.name}`}
     >
       <Instagram className="h-5 w-5" aria-hidden="true" />
-      {withLabel && (
-        <span>{site.instagramHandle || "Veja nossas novidades no Instagram"}</span>
-      )}
+      {withLabel && <span>{site.instagramHandle || "Veja nossas novidades no Instagram"}</span>}
     </a>
   );
 }

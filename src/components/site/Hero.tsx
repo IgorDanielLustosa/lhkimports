@@ -5,10 +5,7 @@ import { Reveal } from "./Reveal";
 
 export function Hero() {
   return (
-    <section
-      id="inicio"
-      className="relative overflow-hidden pt-32 pb-20 sm:pt-40 sm:pb-28"
-    >
+    <section id="inicio" className="relative overflow-hidden pt-32 pb-20 sm:pt-40 sm:pb-28">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-40 left-1/2 h-[38rem] w-[38rem] -translate-x-1/2 rounded-full bg-gold/10 blur-[120px]"
@@ -30,8 +27,8 @@ export function Hero() {
 
           <Reveal delay={160}>
             <p className="mt-7 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Produtos selecionados sob encomenda, com atendimento personalizado,
-              praticidade e acompanhamento do início ao fim.
+              Produtos selecionados sob encomenda, com atendimento personalizado, praticidade e
+              acompanhamento do início ao fim.
             </p>
           </Reveal>
 

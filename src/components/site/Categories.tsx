@@ -8,35 +8,26 @@ export function Categories() {
     <section id="categorias" className="border-t border-border py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <Reveal>
-          <p className="text-xs tracking-[0.36em] text-gold/90 uppercase">
-            Categorias
-          </p>
+          <p className="text-xs tracking-[0.36em] text-gold/90 uppercase">Categorias</p>
           <h2 className="mt-6 max-w-2xl font-display text-4xl leading-tight text-foreground sm:text-5xl">
             O que você está <span className="text-gradient-gold">procurando?</span>
           </h2>
           <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Atendemos solicitações de eletrônicos, informática, mobilidade e outros
-            produtos sob encomenda em Brasília, no Distrito Federal e no Entorno Sul.
+            Atendemos solicitações de eletrônicos, informática, mobilidade e outros produtos sob
+            encomenda em Brasília, no Distrito Federal e no Entorno Sul.
           </p>
         </Reveal>
 
         <ul className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {categories.map((category, index) => (
-            <Reveal
-              as="li"
-              key={category.title}
-              delay={(index % 4) * 80}
-              variant="scale"
-            >
+            <Reveal as="li" key={category.title} delay={(index % 4) * 80} variant="scale">
               <a
                 href={
                   category.highlight
                     ? "#sob-encomenda"
                     : whatsappLink(messages.category(category.title))
                 }
-                {...(category.highlight
-                  ? {}
-                  : { target: "_blank", rel: "noopener noreferrer" })}
+                {...(category.highlight ? {} : { target: "_blank", rel: "noopener noreferrer" })}
                 className="group surface-panel flex h-full flex-col overflow-hidden rounded-2xl transition-transform duration-500 hover:-translate-y-1 hover:border-gold/40"
               >
                 {category.image ? (
@@ -53,16 +44,12 @@ export function Categories() {
                   </span>
                 ) : (
                   <span className="flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-accent to-card">
-                    <span className="font-display text-4xl text-gradient-gold">
-                      LHK
-                    </span>
+                    <span className="font-display text-4xl text-gradient-gold">LHK</span>
                   </span>
                 )}
                 <span className="flex flex-1 flex-col p-6">
                   <span className="flex items-center justify-between gap-3">
-                    <h3 className="text-base font-semibold text-foreground">
-                      {category.title}
-                    </h3>
+                    <h3 className="text-base font-semibold text-foreground">{category.title}</h3>
                     <ArrowUpRight
                       className="h-4 w-4 text-gold opacity-0 transition-all duration-300 group-hover:opacity-100"
                       aria-hidden="true"

@@ -2,12 +2,14 @@ import { site } from "@/config/site";
 
 /** Remove caracteres de controle e limita o tamanho de um valor enviado pelo usuário. */
 export function sanitizeText(value: string, maxLength = 500): string {
-  return value
-    // eslint-disable-next-line no-control-regex -- remover controles é o objetivo
-    .replace(/[\u0000-\u001F\u007F]/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim()
-    .slice(0, maxLength);
+  return (
+    value
+      // eslint-disable-next-line no-control-regex -- remover controles é o objetivo
+      .replace(/[\u0000-\u001F\u007F]/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim()
+      .slice(0, maxLength)
+  );
 }
 
 /** Aceita apenas http/https para evitar esquemas perigosos (javascript:, data:). */
@@ -39,8 +41,7 @@ export function whatsappLink(message: string): string {
 
 export const messages = {
   general: "Olá! Vim pelo site e gostaria de fazer uma encomenda.",
-  specialist:
-    "Olá! Vim pelo site e gostaria de falar com um especialista sobre uma encomenda.",
+  specialist: "Olá! Vim pelo site e gostaria de falar com um especialista sobre uma encomenda.",
   quote: "Olá! Gostaria de solicitar um orçamento para um produto sob encomenda.",
   recommendation: "Olá! Preciso de ajuda para encontrar um produto.",
   product: (produto: string) =>

@@ -83,9 +83,7 @@ export function ProductRequest() {
       data.marca ? `Marca/modelo: ${sanitizeText(data.marca, 120)}` : null,
       `Quantidade: ${data.quantidade || "1"}`,
       link ? `Link: ${link}` : null,
-      data.observacoes
-        ? `Observações: ${sanitizeText(data.observacoes, 600)}`
-        : null,
+      data.observacoes ? `Observações: ${sanitizeText(data.observacoes, 600)}` : null,
       fileName ? "Vou enviar a foto do produto pelo WhatsApp." : null,
       "",
       "Gostaria de receber informações e orçamento.",
@@ -103,17 +101,14 @@ export function ProductRequest() {
       <div className="mx-auto grid max-w-7xl gap-14 px-5 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
         <div>
           <Reveal>
-            <p className="text-xs tracking-[0.36em] text-gold/90 uppercase">
-              Solicitação
-            </p>
+            <p className="text-xs tracking-[0.36em] text-gold/90 uppercase">Solicitação</p>
             <h2 className="mt-6 font-display text-4xl leading-tight text-foreground sm:text-5xl">
               Encontrou o produto que procura?{" "}
               <span className="text-gradient-gold">Mande para nós.</span>
             </h2>
             <p className="mt-6 max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Encontrou. Enviou. Deixou com a gente. Mande o nome, foto ou link do
-              produto que você procura. Nossa equipe verifica as possibilidades e
-              apresenta uma proposta para você.
+              Encontrou. Enviou. Deixou com a gente. Mande o nome, foto ou link do produto que você
+              procura. Nossa equipe verifica as possibilidades e apresenta uma proposta para você.
             </p>
           </Reveal>
 
@@ -123,9 +118,8 @@ export function ProductRequest() {
                 Não encontrou o que procura?
               </h3>
               <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                Não importa onde você encontrou. Envie uma foto, nome ou link do
-                produto e nossa equipe verifica a possibilidade de aquisição para
-                você.
+                Não importa onde você encontrou. Envie uma foto, nome ou link do produto e nossa
+                equipe verifica a possibilidade de aquisição para você.
               </p>
 
               <label
@@ -241,17 +235,11 @@ export function ProductRequest() {
                   maxLength={600}
                   onChange={(event) => update("observacoes")(event.target.value)}
                   aria-invalid={Boolean(errors.observacoes)}
-                  aria-describedby={
-                    errors.observacoes ? "observacoes-erro" : undefined
-                  }
+                  aria-describedby={errors.observacoes ? "observacoes-erro" : undefined}
                   className={fieldClass}
                 />
                 {errors.observacoes && (
-                  <p
-                    id="observacoes-erro"
-                    role="alert"
-                    className="mt-2 text-xs text-destructive"
-                  >
+                  <p id="observacoes-erro" role="alert" className="mt-2 text-xs text-destructive">
                     {errors.observacoes}
                   </p>
                 )}
@@ -266,8 +254,8 @@ export function ProductRequest() {
               Solicitar orçamento pelo WhatsApp
             </button>
             <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
-              Ao enviar, seus dados são usados apenas para montar a mensagem do
-              atendimento no WhatsApp.
+              Ao enviar, seus dados são usados apenas para montar a mensagem do atendimento no
+              WhatsApp.
             </p>
           </form>
         </Reveal>

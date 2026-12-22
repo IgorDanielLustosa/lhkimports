@@ -31,8 +31,7 @@ export function Trust() {
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <Reveal>
           <h2 className="max-w-2xl font-display text-4xl leading-tight text-foreground sm:text-5xl">
-            Encontrou. Enviou.{" "}
-            <span className="text-gradient-gold">Deixou com a gente.</span>
+            Encontrou. Enviou. <span className="text-gradient-gold">Deixou com a gente.</span>
           </h2>
         </Reveal>
 
@@ -45,12 +44,8 @@ export function Trust() {
               className="bg-card/60 p-8 transition-colors duration-500 hover:bg-card"
             >
               <item.icon className="h-6 w-6 text-gold" aria-hidden="true" />
-              <h3 className="mt-6 text-base font-semibold text-foreground">
-                {item.title}
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                {item.text}
-              </p>
+              <h3 className="mt-6 text-base font-semibold text-foreground">{item.title}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
             </Reveal>
           ))}
         </ul>

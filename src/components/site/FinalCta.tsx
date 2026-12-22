@@ -20,8 +20,7 @@ export function FinalCta() {
         </Reveal>
         <Reveal delay={120}>
           <p className="mx-auto mt-7 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Envie sua solicitação. Nossa equipe verifica as possibilidades e retorna
-            para você.
+            Envie sua solicitação. Nossa equipe verifica as possibilidades e retorna para você.
           </p>
         </Reveal>
         <Reveal delay={200}>

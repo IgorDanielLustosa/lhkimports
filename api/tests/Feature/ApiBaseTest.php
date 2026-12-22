@@ -49,7 +49,7 @@ class ApiBaseTest extends TestCase
 
     public function test_excesso_de_requisicoes_e_bloqueado(): void
     {
-        for ($i = 0; $i < 60; $i++) {
+        for ($i = 0; $i < 120; $i++) {
             $this->getJson('/v1/status')->assertOk();
         }
 

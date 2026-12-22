@@ -31,6 +31,13 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <env name="SANCTUM_STATEFUL_DOMAINS" value="localhost"/>
+        <env name="SESSION_DOMAIN" value=""/>
+        <env name="SESSION_SECURE_COOKIE" value="false"/>
+        <env name="HASH_DRIVER" value="bcrypt"/>
+        <env name="APP_URL" value="http://localhost"/>
+        <env name="FRONTEND_URL" value="http://localhost:3000"/>
+        <env name="PAYMENT_GATEWAY" value="simulado"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

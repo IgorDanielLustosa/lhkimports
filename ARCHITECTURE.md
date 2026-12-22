@@ -2,13 +2,16 @@
 
 ```
 Navegador ──► Site (React, TanStack Start) ── lhkimports.com.br
-    │              │ consulta o catálogo ao gerar a página
-    └──────────────┴──► API (Laravel) ── api.lhkimports.com.br ──► MySQL
-                              ▲
-                     avisos assinados do Mercado Pago
+                   │ gera as páginas e repassa "/api/…"
+                   ▼
+              API (Laravel) ── api.lhkimports.com.br ──► MySQL
+                   ▲
+          avisos assinados do Mercado Pago
 ```
 
-- Só a API acessa o banco. O site não tem segredos.
+- O navegador só usa `lhkimports.com.br`, inclusive para login e fotos. `src/lib/server-proxy.ts` repassa os caminhos permitidos.
+- O site informa à API o endereço do visitante, com a chave `API_PROXY_KEY`, igual dos dois lados. Sem ela tudo funciona, mas os visitantes dividem o mesmo limite de tentativas.
+- Só a API acessa o banco. O único segredo do site é a `API_PROXY_KEY`, lida pelo servidor.
 - A sessão é um cookie `HttpOnly`; nada de autenticação fica no `localStorage`.
 - Valores são inteiros em centavos e sempre recalculados pela API.
 

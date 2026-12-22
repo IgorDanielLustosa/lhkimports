@@ -1,5 +1,11 @@
 # Histórico de mudanças
 
+## 2026-12-22: um endereço só
+
+- O navegador passa a usar só `lhkimports.com.br`. O login, os dados e as fotos saem por `/api/…`, que o servidor da loja repassa à API.
+- `api.lhkimports.com.br` continua existindo para esse repasse e para os avisos do Mercado Pago.
+- Variável nova, igual no site e na API: `API_PROXY_KEY`.
+
 ## 2026-12-22: perfil Master
 
 - Master escolhe donos e funcionários no Painel > Equipe. Dono escolhe só funcionários e não altera outro dono nem o Master.

@@ -1,9 +1,13 @@
 import { requestPassword } from "./password-gate";
 
-export const API_URL = (
+/** Endereço interno da API, usado só pelo servidor da loja. */
+export const API_ORIGIN = (
   import.meta.env["VITE_API_URL"] ??
   (import.meta.env.DEV ? "http://localhost:8000" : "https://api.lhkimports.com.br")
 ).replace(/\/$/, "");
+
+/** O navegador usa o próprio endereço da loja; src/lib/server-proxy.ts repassa à API. */
+const API_URL = import.meta.env.SSR ? API_ORIGIN : "/api";
 
 export class ApiError extends Error {
   constructor(

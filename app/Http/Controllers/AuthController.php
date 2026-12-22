@@ -5,10 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Notifications\Aviso;
 use App\Services\Audit;
+use App\Services\EmailCode;
 use App\Services\Mfa;
-use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     /** A resposta é igual para e-mail novo ou já cadastrado, para não revelar quem tem conta. */
-    public function register(Request $request): JsonResponse
+    public function register(Request $request, EmailCode $codes): JsonResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:100'],
@@ -36,11 +35,11 @@ class AuthController extends Controller
             $existing->notify(new Aviso('Você já tem uma conta', 'Alguém tentou criar uma conta com este e-mail. Se foi você, entre normalmente ou use "Esqueci minha senha".'));
         } else {
             $user = User::create($data);
-            $user->sendEmailVerificationNotification();
+            $codes->send($user);
             Audit::log('conta.criada', $user, userId: $user->id);
         }
 
-        return response()->json(['message' => 'Enviamos um e-mail com as próximas instruções.'], 201);
+        return response()->json(['message' => 'Enviamos um código de 6 dígitos para o seu e-mail.'], 201);
     }
 
     public function login(Request $request, Mfa $mfa): JsonResponse
@@ -106,25 +105,28 @@ class AuthController extends Controller
         return response()->json(['user' => $this->profile($request->user())]);
     }
 
-    public function verifyEmail(int $id, string $hash): RedirectResponse
+    /** Público: a pessoa confirma logo após o cadastro. O erro é o mesmo para conta inexistente. */
+    public function confirmEmail(Request $request, EmailCode $codes): JsonResponse
     {
-        $user = User::findOrFail($id);
-        abort_unless(hash_equals(sha1($user->email), $hash), 403);
+        $data = $request->validate(['email' => ['required', 'string', 'email', 'max:190'], 'code' => ['required', 'digits:6']]);
+        $user = User::where('email', Str::lower($data['email']))->first();
 
-        if ($user->markEmailAsVerified()) {
-            event(new Verified($user));
+        if (! $user || $user->hasVerifiedEmail() || ! $codes->confirm($user, $data['code'])) {
+            throw ValidationException::withMessages(['code' => 'Código inválido ou vencido. Confira ou peça outro.']);
         }
+        Audit::log('email.confirmado', $user, userId: $user->id);
 
-        return redirect()->away(config('app.frontend_url').'/entrar?verificado=1');
+        return response()->json(['message' => 'E-mail confirmado. Sua conta está liberada.']);
     }
 
-    public function resendVerification(Request $request): JsonResponse
+    public function resendCode(Request $request, EmailCode $codes): JsonResponse
     {
-        if (! $request->user()->hasVerifiedEmail()) {
-            $request->user()->sendEmailVerificationNotification();
+        $data = $request->validate(['email' => ['required', 'string', 'email', 'max:190']]);
+        if ($user = User::where('email', Str::lower($data['email']))->first()) {
+            $codes->send($user);
         }
 
-        return response()->json(['message' => 'E-mail de confirmação enviado.']);
+        return response()->json(['message' => 'Se a conta ainda não foi confirmada, enviamos um novo código. Use sempre o mais recente.']);
     }
 
     public function forgotPassword(Request $request): JsonResponse

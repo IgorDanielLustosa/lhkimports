@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\Role;
 use App\Notifications\RedefinirSenha;
-use App\Notifications\VerificarEmail;
+use App\Services\EmailCode;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -42,6 +42,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return in_array($permission, $this->role->permissions(), true);
     }
 
+    public function isStaff(): bool
+    {
+        return $this->role->permissions() !== [];
+    }
+
     public function hasMfa(): bool
     {
         return $this->mfa_confirmed_at !== null;
@@ -49,7 +54,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new VerificarEmail);
+        app(EmailCode::class)->send($this);
     }
 
     public function sendPasswordResetNotification($token): void

@@ -60,6 +60,8 @@ class AccountController extends Controller
     public function startMfa(Request $request, Mfa $mfa): JsonResponse
     {
         $user = $request->user();
+        // Cliente confirma só o e-mail; as duas etapas são da equipe.
+        abort_unless($user->isStaff(), 403, 'A verificação em duas etapas é só para a equipe da loja.');
         abort_if($user->hasMfa(), 409, 'A verificação em duas etapas já está ativa.');
         $user->forceFill(['mfa_secret' => $mfa->newSecret(), 'mfa_last_step' => null])->save();
 

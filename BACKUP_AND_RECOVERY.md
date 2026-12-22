@@ -11,7 +11,7 @@ Situação: procedimento definido, **ainda não testado**. Nenhum backup deve se
 | `.env` da API, com a `APP_KEY` | Gerenciador de senhas | A cada mudança |
 | Código | GitHub | Automático |
 
-Sem a `APP_KEY`, endereços dos pedidos e verificação em duas etapas não podem ser recuperados.
+Sem a `APP_KEY`, endereços dos pedidos, chaves do Mercado Pago e verificação em duas etapas não podem ser recuperados.
 
 As cópias têm dados pessoais: guarde criptografadas, com acesso restrito e nunca em `public_html`.
 

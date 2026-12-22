@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Orders, Requests } from "@/components/admin/Orders";
 import { Pending, Reports } from "@/components/admin/Overview";
+import { PaymentSettings } from "@/components/admin/PaymentSettings";
 import { Audit, Customers, Team } from "@/components/admin/People";
 import { Groups, Products, Stock } from "@/components/admin/Products";
 import { Banners, Coupons, Reviews, Shipping } from "@/components/admin/Store";
@@ -90,6 +91,12 @@ function AdminPanel({ user }: { user: User }) {
       label: "Relatórios",
       permission: "relatorios.ver",
       view: () => <Reports />,
+    },
+    {
+      id: "pagamentos",
+      label: "Pagamentos",
+      permission: "pagamentos.configurar",
+      view: () => <PaymentSettings />,
     },
     {
       id: "equipe",

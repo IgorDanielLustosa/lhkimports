@@ -1,5 +1,11 @@
 # Histórico de mudanças
 
+## 2026-12-22: Mercado Pago pelo painel
+
+- Tela Pagamentos, só para o proprietário, com senha confirmada. O token é testado no Mercado Pago antes de ser salvo.
+- As chaves ficam criptografadas no banco com a `APP_KEY` e não voltam para a tela. As do `.env` valem só enquanto nada for salvo no painel.
+- Tabela nova: `settings`.
+
 ## 2026-12-22: compatibilidade com a Hostinger
 
 - Instalação e agendador da API não dependem mais de `proc_open`, que a hospedagem desativa.

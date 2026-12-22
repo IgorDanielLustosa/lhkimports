@@ -26,8 +26,8 @@ enum Role: string
             self::Gerente => ['pedidos.ver', 'pedidos.operar', 'solicitacoes.gerir', 'produtos.gerir', 'estoque.gerir', 'custos.ver',
                 'promocoes.gerir', 'entregas.gerir', 'vitrine.gerir', 'clientes.ver', 'relatorios.ver'],
             self::Admin => $admin,
-            // Só o proprietário define quem trabalha na loja e com qual perfil.
-            self::Proprietario => [...$admin, 'usuarios.gerir'],
+            // Só o proprietário define a equipe e a conta que recebe os pagamentos.
+            self::Proprietario => [...$admin, 'usuarios.gerir', 'pagamentos.configurar'],
         };
     }
 }

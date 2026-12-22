@@ -3,7 +3,7 @@
 ## Dependem da empresa
 
 - Instalar a API e apontar `api.lhkimports.com.br`
-- Credenciais do Mercado Pago, primeiro as de teste
+- Credenciais do Mercado Pago em Painel > Pagamentos, primeiro as de teste
 - Dados da empresa e revisão jurídica
 
 ## Dependem de contratação ou decisão

@@ -56,6 +56,9 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 
+    // Igual à API_PROXY_KEY do servidor da loja.
+    'proxy_key' => env('API_PROXY_KEY', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

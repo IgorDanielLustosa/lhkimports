@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\VisitorIp;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: '',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(VisitorIp::class);
         $middleware->append(SecurityHeaders::class);
         // Sessão por cookie e CSRF para o site; nenhum token fica no navegador.
         $middleware->statefulApi();

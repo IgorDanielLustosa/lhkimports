@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use RuntimeException;
 use Tests\TestCase;
@@ -30,6 +31,19 @@ class ApiBaseTest extends TestCase
         $other = $this->getJson('/v1/status', ['Origin' => 'https://malicioso.example']);
         $this->assertNotSame('https://malicioso.example', $other->headers->get('Access-Control-Allow-Origin'));
         $this->assertNotSame('*', $other->headers->get('Access-Control-Allow-Origin'));
+    }
+
+    public function test_ip_do_visitante_so_vale_com_a_chave_da_loja(): void
+    {
+        config(['app.proxy_key' => 'chave-da-loja']);
+        Route::get('/ip-teste', fn (Request $request) => $request->ip());
+        $ip = fn (string $key, string $value) => $this->get('/ip-teste', ['X-LHK-Proxy-Key' => $key, 'X-LHK-Client-IP' => $value])->getContent();
+
+        $this->assertSame('9.9.9.9', $ip('chave-da-loja', '9.9.9.9'));
+        $this->assertSame('127.0.0.1', $ip('errada', '9.9.9.9'));
+        $this->assertSame('127.0.0.1', $ip('chave-da-loja', 'texto'));
+        config(['app.proxy_key' => '']);
+        $this->assertSame('127.0.0.1', $ip('', '9.9.9.9'));
     }
 
     public function test_erro_interno_nao_revela_detalhes(): void

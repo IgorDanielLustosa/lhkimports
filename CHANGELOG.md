@@ -3,6 +3,7 @@
 ## 2026-12-22: e-mails com a logo e o nome
 
 - Todos os e-mails têm a logo no topo, nas cores da loja, e chamam a pessoa pelo primeiro nome.
+- O rodapé e o aviso do botão, que saíam em inglês, estão em português.
 - O nome entra só com letras, para um cadastro falso não levar links nem propaganda dentro do e-mail.
 
 ## 2026-12-22: telefone, CPF e CEP do cliente

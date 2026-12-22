@@ -20,6 +20,8 @@ class EmailTest extends TestCase
             $this->assertStringContainsString('Olá, José!', $html);
             $this->assertStringContainsString('src="https://loja.example/email-logo.png"', $html);
             $this->assertStringContainsString('background-color: #14171f', $html);
+            $this->assertStringContainsString('Todos os direitos reservados.', $html);
+            $this->assertStringNotContainsString('having trouble', $html);
         }
         $this->assertFileExists(base_path('../public/email-logo.png'));
     }

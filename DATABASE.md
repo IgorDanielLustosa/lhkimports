@@ -2,13 +2,13 @@
 
 MySQL 8, acessado somente pela API. O esquema completo está em `api/database/migrations`.
 
-| Grupo | Tabelas |
-|---|---|
-| Contas | `users`, `sessions`, `addresses`, `favorites`, `audit_logs` |
-| Equipe | `team_members` (um vínculo por pessoa, reativado na volta), `profile_change_requests` (convites e mudanças de perfil) |
-| Catálogo | `categories`, `brands`, `products`, `product_variants`, `product_images`, `inventory_movements`, `banners`, `reviews` |
-| Vendas | `cart_items`, `coupons`, `shipping_methods`, `orders`, `order_items`, `order_histories`, `order_requests` |
-| Pagamento | `payments`, `payment_events` |
+| Grupo     | Tabelas                                                                                                               |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| Contas    | `users`, `sessions`, `addresses`, `favorites`, `audit_logs`, `audit_seals`                                            |
+| Equipe    | `team_members` (um vínculo por pessoa, reativado na volta), `profile_change_requests` (convites e mudanças de perfil) |
+| Catálogo  | `categories`, `brands`, `products`, `product_variants`, `product_images`, `inventory_movements`, `banners`, `reviews` |
+| Vendas    | `cart_items`, `coupons`, `shipping_methods`, `orders`, `order_items`, `order_histories`, `order_requests`             |
+| Pagamento | `payments`, `payment_events`, `refunds`                                                                               |
 
 ## Convenções
 
@@ -19,7 +19,9 @@ MySQL 8, acessado somente pela API. O esquema completo está em `api/database/mi
 - `users.role` é o perfil que vale. O perfil pedido fica em `profile_change_requests` até a ativação. Só `App\Services\ProfileChanges` muda os dois.
 - `profile_change_requests.open_key` é único: o banco impede dois convites abertos para a mesma conta.
 - O estoque só muda por `App\Services\Inventory`, que registra cada movimentação.
-- Vendas, estoque e auditoria não são apagados: as chaves estrangeiras impedem.
+- Vendas e estoque não são apagados: as chaves estrangeiras impedem.
+- `audit_logs` e `audit_seals` só recebem registros novos: gatilhos no banco recusam alterar e apagar. `audit_logs.user_id` não é chave estrangeira, para o histórico não depender do cadastro.
+- `payments.refunded_cents` só cresce quando o gateway confirma um estorno. Só `App\Services\Refunds` escreve em `refunds`.
 
 ## Mudanças no esquema
 

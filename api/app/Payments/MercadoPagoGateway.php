@@ -45,24 +45,62 @@ class MercadoPagoGateway implements PaymentGateway
     {
         $payment = $this->http()->get('/v1/payments/'.$this->id($paymentId))->throw()->json();
 
+        $detail = $payment['status_detail'] ?? null;
+
         return new ProviderPayment(
             id: (string) $payment['id'],
             status: match ($payment['status']) {
                 'approved' => 'aprovado',
                 'refunded', 'charged_back' => 'reembolsado',
-                'rejected', 'cancelled' => 'recusado',
+                'rejected' => 'recusado',
+                'cancelled' => $detail === 'expired' ? 'expirado' : 'cancelado',
+                'in_process', 'authorized' => 'em_processamento',
                 default => 'pendente',
             },
-            amountCents: (int) round($payment['transaction_amount'] * 100),
+            amountCents: $this->cents($payment['transaction_amount']),
             currency: $payment['currency_id'],
             orderId: $payment['external_reference'] ?? null,
+            method: match (true) {
+                ($payment['payment_method_id'] ?? null) === 'pix' => 'pix',
+                ! isset($payment['payment_type_id']) => null,
+                default => ['credit_card' => 'credito', 'debit_card' => 'debito', 'ticket' => 'boleto'][$payment['payment_type_id']] ?? 'outros',
+            },
+            rawStatus: $payment['status'],
+            detail: $detail,
+            refunds: array_map($this->toRefund(...), array_values($payment['refunds'] ?? [])),
         );
     }
 
-    public function refund(string $paymentId, string $idempotencyKey): void
+    public function refund(string $paymentId, int $amountCents, bool $total, string $idempotencyKey): ProviderRefund
     {
-        $this->http()->withHeader('X-Idempotency-Key', $idempotencyKey)
-            ->post('/v1/payments/'.$this->id($paymentId).'/refunds')->throw();
+        $refund = $this->http()
+            // Sem este cabeçalho, um estorno em andamento voltaria como erro 400 e pareceria recusado.
+            ->withHeaders(['X-Idempotency-Key' => $idempotencyKey, 'X-Render-In-Process-Refunds' => 'true'])
+            // Sem valor, o Mercado Pago devolve o total.
+            ->post('/v1/payments/'.$this->id($paymentId).'/refunds', $total ? [] : ['amount' => $amountCents / 100])->throw()->json();
+
+        return $this->toRefund($refund);
+    }
+
+    private function toRefund(array $refund): ProviderRefund
+    {
+        $status = (string) ($refund['status'] ?? '');
+
+        return new ProviderRefund(
+            id: (string) $refund['id'],
+            status: match ($status) {
+                'approved' => 'aprovado',
+                'rejected', 'cancelled' => 'recusado',
+                default => 'pendente',
+            },
+            amountCents: $this->cents($refund['amount'] ?? 0),
+            rawStatus: mb_substr($status, 0, 30),
+        );
+    }
+
+    private function cents(int|float|string $amount): int
+    {
+        return (int) round((float) $amount * 100);
     }
 
     /** Confere a assinatura HMAC e recusa avisos com mais de 10 minutos. */

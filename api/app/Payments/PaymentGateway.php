@@ -13,5 +13,6 @@ interface PaymentGateway
 
     public function find(string $paymentId): ProviderPayment;
 
-    public function refund(string $paymentId, string $idempotencyKey): void;
+    /** Pede a devolução. A resposta é só o aceite: quem confirma é find(). */
+    public function refund(string $paymentId, int $amountCents, bool $total, string $idempotencyKey): ProviderRefund;
 }

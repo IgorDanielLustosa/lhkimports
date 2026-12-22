@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { api, dateTime } from "@/lib/api";
 import { useAction, useApi, type User } from "@/lib/market";
 import { cn } from "@/lib/utils";
-import { eventLabel, Failure, SearchList, useCommand } from "./shared";
+import { Failure, SearchList, useCommand } from "./shared";
 
 type Change = {
   id: number;
@@ -467,7 +467,8 @@ function History({ person, onClose }: { person: Person; onClose: () => void }) {
     changes: (Change & { requester: string | null })[];
     events: {
       id: number;
-      action: string;
+      label: string;
+      actor: string | null;
       user_id: number | null;
       ip: string;
       created_at: string;
@@ -505,14 +506,14 @@ function History({ person, onClose }: { person: Person; onClose: () => void }) {
             <ul className="divide-y divide-border text-sm">
               {data.events.map((event) => (
                 <li key={event.id} className="flex flex-wrap justify-between gap-x-4 py-2">
-                  <span className="text-foreground">{eventLabel(event.action)}</span>
+                  <span className="text-foreground">{event.label}</span>
                   <span className="text-muted-foreground">
                     {event.user_id === null
                       ? "sistema"
                       : event.user_id === person.id
                         ? "a própria pessoa"
-                        : `usuário ${event.user_id}`}{" "}
-                    · {event.ip} · {dateTime(event.created_at)}
+                        : (event.actor ?? `usuário ${event.user_id}`)}
+                    {event.ip && ` · ${event.ip}`} · {dateTime(event.created_at)}
                   </span>
                 </li>
               ))}

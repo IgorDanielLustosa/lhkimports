@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { AddressText } from "@/components/market/Addresses";
 import { PagedList } from "@/components/market/PagedList";
 import {
@@ -11,12 +11,13 @@ import {
 } from "@/components/market/ui";
 import { dateTime, money, orderNumber } from "@/lib/api";
 import type { Address, Order, OrderRequest } from "@/lib/market";
+import { OrderRefund } from "./refund";
 import { Failure, useCommand } from "./shared";
 
 type AdminOrder = Omit<Order, "shipping_address"> & {
   shipping_address?: Address;
   user: { name: string; email: string };
-  payment: { status: string } | null;
+  payment: ComponentProps<typeof OrderRefund>["payment"] | null;
 };
 const FILTERS = [
   "aguardando_pagamento",
@@ -146,23 +147,10 @@ export function Orders({ canOperate, canRefund }: { canOperate: boolean; canRefu
                     Marcar como entregue
                   </button>
                 )}
-                {canRefund &&
-                  ["aprovado", "reembolso_pendente"].includes(order.payment?.status ?? "") && (
-                    <button
-                      type="button"
-                      className={secondaryButton}
-                      disabled={command.isPending}
-                      onClick={() =>
-                        window.confirm(
-                          `Devolver ${money(order.total_cents)} ao cliente? Não é possível desfazer.`,
-                        ) &&
-                        command.mutate({ path: `pedidos/${order.id}/reembolsar`, method: "POST" })
-                      }
-                    >
-                      Reembolsar
-                    </button>
-                  )}
               </div>
+              {order.payment && (
+                <OrderRefund orderId={order.id} payment={order.payment} canRefund={canRefund} />
+              )}
             </div>
           );
         }}

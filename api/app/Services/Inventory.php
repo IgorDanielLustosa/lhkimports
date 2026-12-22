@@ -30,6 +30,8 @@ class Inventory
                 'reference' => $reference,
                 'user_id' => $userId,
             ]);
+            Audit::log('estoque.'.$reason, $variant, ['quantidade' => $quantity, 'pedido' => $reference], userId: $userId,
+                before: ['estoque' => $after - $quantity], after: ['estoque' => $after]);
         });
     }
 }

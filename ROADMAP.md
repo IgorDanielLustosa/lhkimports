@@ -17,7 +17,7 @@
 ## Desenvolvimento
 
 1. Importação de produtos por planilha e edição em massa
-2. Reembolso parcial e CPF no pedido, quando necessário para a nota
+2. CPF no pedido, quando necessário para a nota
 3. Combos, kits e desconto progressivo
 4. Atendimento por chamados e aviso de carrinho abandonado
 5. Troca de nome e e-mail e cópia dos dados pelo cliente

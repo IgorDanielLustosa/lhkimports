@@ -1,5 +1,15 @@
 # Histórico de mudanças
 
+## 2026-12-22: nova auditoria e estorno em três etapas
+
+- Painel > Auditoria mostra nome, e-mail e perfil de quem agiu, com busca, filtros, indicadores, detalhes com antes e depois e exportação em CSV.
+- O estorno só aparece como devolvido depois da confirmação do gateway. Passa a aceitar valor parcial e exige motivo. Pedido, estoque e relatório não mudam antes disso.
+- A auditoria passa a registrar pagamentos recusados e expirados, falhas de comunicação, estoque, pedidos, logins negados, acessos sem permissão, consultas e exportações.
+- Registros assinados e encadeados, com bloqueio de alteração no banco, conferência diária e cópia criptografada fora do banco. Detalhes e limites em [AUDITORIA.md](AUDITORIA.md).
+- No relatório, a devolução parcial abate das vendas. Sem devolução parcial, os números não mudam.
+- Tabelas novas: `audit_seals` e `refunds`. Colunas novas em `audit_logs` e `payments`. Nenhum registro antigo é reescrito.
+- Variáveis novas: `AUDIT_KEY`, `AUDIT_PREVIOUS_KEYS` e `AUDIT_EXTERNAL_DISK`.
+
 ## 2026-12-22: Administrador do sistema
 
 - O perfil Master aparece como Administrador do sistema, sempre em primeiro nas listas, acima do Dono. No código e no servidor o nome continua `master`.

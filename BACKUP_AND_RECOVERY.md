@@ -4,12 +4,12 @@ Situação: procedimento definido, **ainda não testado**. Nenhum backup deve se
 
 ## O que guardar
 
-| Item | Como | Frequência |
-|---|---|---|
-| Banco | Backup do hPanel e uma cópia fora da Hostinger | Diária |
-| Fotos (`storage/app/public`) | Backup do hPanel | Semanal |
-| `.env` da API, com a `APP_KEY` | Gerenciador de senhas | A cada mudança |
-| Código | GitHub | Automático |
+| Item                           | Como                                           | Frequência     |
+| ------------------------------ | ---------------------------------------------- | -------------- |
+| Banco                          | Backup do hPanel e uma cópia fora da Hostinger | Diária         |
+| Fotos (`storage/app/public`)   | Backup do hPanel                               | Semanal        |
+| `.env` da API, com a `APP_KEY` | Gerenciador de senhas                          | A cada mudança |
+| Código                         | GitHub                                         | Automático     |
 
 Sem a `APP_KEY`, endereços dos pedidos, chaves do Mercado Pago e verificação em duas etapas não podem ser recuperados.
 

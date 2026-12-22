@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Review;
 use App\Payments\MercadoPagoCredentials;
+use App\Services\Audit;
 use App\Services\Checkout;
 use App\Services\OrderFlow;
 use App\Services\Payments;
@@ -88,7 +89,10 @@ class OrderController extends Controller
         ]);
         abort_if($order->requests()->where('status', 'solicitada')->exists(), 409, 'Já existe uma solicitação em análise.');
 
-        return response()->json(['data' => $order->requests()->create($data + ['user_id' => $request->user()->id])], 201);
+        $item = $order->requests()->create($data + ['user_id' => $request->user()->id]);
+        Audit::log('solicitacao.criada', $item, ['tipo' => $data['type'], 'motivo' => $data['reason']], result: 'pendente', order: $order);
+
+        return response()->json(['data' => $item], 201);
     }
 
     /** Só avalia quem recebeu o produto. A avaliação aparece depois de aprovada. */

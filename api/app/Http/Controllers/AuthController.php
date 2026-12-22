@@ -57,6 +57,7 @@ class AuthController extends Controller
         $accountKey = 'login-conta:'.hash('sha256', $email);
 
         if (RateLimiter::tooManyAttempts($key, 5) || RateLimiter::tooManyAttempts($accountKey, 30)) {
+            Audit::limited('bloqueio:'.$request->ip(), 1, fn () => Audit::log('login.bloqueado', User::where('email', $email)->first(), ['conta_informada' => $email], result: 'negado'));
             abort(429, 'Muitas tentativas. Aguarde alguns minutos.');
         }
 
@@ -65,17 +66,20 @@ class AuthController extends Controller
         $valid = $user ? Hash::check($data['password'], $user->password) : (Hash::make($data['password']) && false);
 
         if (! $valid) {
-            $this->fail($key, $accountKey, $user);
+            $this->fail($key, $accountKey, $user, $email);
         }
 
-        abort_if($user->suspended_at !== null, 403, 'Conta suspensa. Fale com o atendimento.');
+        if ($user->suspended_at !== null) {
+            Audit::log('login.suspenso', $user, result: 'negado');
+            abort(403, 'Conta suspensa. Fale com o atendimento.');
+        }
 
         if ($user->hasMfa()) {
             if (blank($data['code'] ?? null)) {
                 return response()->json(['mfa_required' => true]);
             }
             if (! $mfa->verify($user, $data['code'])) {
-                $this->fail($key, $accountKey, $user, 'code', 'Código inválido.');
+                $this->fail($key, $accountKey, $user, $email, 'mfa.falha', 'code', 'Código inválido.');
             }
         }
 
@@ -93,6 +97,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        Audit::log('logout', $request->user());
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -132,7 +137,10 @@ class AuthController extends Controller
     public function forgotPassword(Request $request): JsonResponse
     {
         $data = $request->validate(['email' => ['required', 'string', 'email', 'max:190']]);
-        Password::sendResetLink(['email' => Str::lower($data['email'])]);
+        $email = Str::lower($data['email']);
+        if (Password::sendResetLink(['email' => $email]) === Password::RESET_LINK_SENT) {
+            Audit::log('senha.recuperacao', User::where('email', $email)->first(), result: 'pendente');
+        }
 
         return response()->json(['message' => 'Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha.']);
     }
@@ -159,11 +167,12 @@ class AuthController extends Controller
         return response()->json(['message' => 'Senha alterada. Entre com a nova senha.']);
     }
 
-    private function fail(string $key, string $accountKey, ?User $user, string $field = 'email', string $message = 'E-mail ou senha incorretos.'): never
+    private function fail(string $key, string $accountKey, ?User $user, string $email, string $action = 'login.falha', string $field = 'email', string $message = 'E-mail ou senha incorretos.'): never
     {
         RateLimiter::hit($key, 300);
         RateLimiter::hit($accountKey, 900);
-        Audit::log('login.falha', $user, userId: $user?->id);
+        // O dono da conta é o afetado, não o responsável: não há prova de que foi ele.
+        Audit::log($action, $user, ['conta_informada' => $email], result: 'negado');
 
         throw ValidationException::withMessages([$field => $message]);
     }

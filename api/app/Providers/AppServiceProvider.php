@@ -6,6 +6,7 @@ use App\Payments\MercadoPagoCredentials;
 use App\Payments\MercadoPagoGateway;
 use App\Payments\PaymentGateway;
 use App\Payments\SimulatedGateway;
+use App\Services\AuditChain;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -20,6 +21,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->singleton(AuditChain::class);
+
         $this->app->singleton(PaymentGateway::class, fn () => match (config('loja.gateway')) {
             'mercadopago' => $this->mercadoPago(),
             'simulado' => $this->app->isProduction()
@@ -49,6 +52,9 @@ class AppServiceProvider extends ServiceProvider
         if ($production) {
             URL::forceScheme('https');
         }
+
+        // Depois da resposta, os registros novos entram na corrente da auditoria.
+        $this->app->terminating(fn () => $this->app->make(AuditChain::class)->sealPending());
 
         Password::defaults(fn () => $production
             ? Password::min(12)->uncompromised()

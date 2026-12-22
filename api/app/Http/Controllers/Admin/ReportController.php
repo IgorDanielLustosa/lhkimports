@@ -10,6 +10,7 @@ use App\Models\ProductVariant;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\Audit;
+use App\Support\Csv;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -40,7 +41,9 @@ class ReportController extends Controller
         $paid = Order::whereBetween('paid_at', [$from, $to]);
         $sold = (clone $paid)->where('status', '!=', 'reembolsado');
         $orders = (clone $sold)->count();
-        $total = (int) (clone $sold)->sum('total_cents');
+        $refunded = fn ($orders) => (int) Payment::whereIn('order_id', $orders->select('id'))->sum('refunded_cents');
+        // Só entra o que o gateway confirmou. A devolução parcial abate da venda, que continua valendo pelo resto.
+        $total = (int) (clone $sold)->sum('total_cents') - $refunded(clone $sold);
         $items = fn (): Builder => DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->join('product_variants', 'product_variants.id', '=', 'order_items.product_variant_id')
             ->join('products', 'products.id', '=', 'product_variants.product_id')
@@ -53,7 +56,7 @@ class ReportController extends Controller
             'average_cents' => $orders ? intdiv($total, $orders) : 0,
             'discount_cents' => (int) (clone $sold)->sum('discount_cents'),
             'shipping_cents' => (int) (clone $sold)->sum('shipping_cents'),
-            'refunded_cents' => (int) (clone $paid)->where('status', 'reembolsado')->sum('total_cents'),
+            'refunded_cents' => $refunded(clone $paid),
             'pending_cents' => (int) Order::where('status', 'aguardando_pagamento')->sum('total_cents'),
             'cost_cents' => (int) $items()->sum(DB::raw('order_items.quantity * coalesce(order_items.unit_cost_cents, 0)')),
             'items_without_cost' => (int) $items()->whereNull('order_items.unit_cost_cents')->sum('order_items.quantity'),
@@ -94,15 +97,7 @@ class ReportController extends Controller
             ],
         };
 
-        return response()->streamDownload(function () use ($header, $rows) {
-            $out = fopen('php://output', 'w');
-            fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, $header, ';', escape: '');
-            foreach ($rows as $row) {
-                fputcsv($out, array_map($this->safeCell(...), $row), ';', escape: '');
-            }
-            fclose($out);
-        }, "{$type}-{$from->timezone(self::TIMEZONE)->format('Y-m-d')}.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return Csv::download("{$type}-{$from->timezone(self::TIMEZONE)->format('Y-m-d')}", $header, $rows);
     }
 
     private function lowStock()
@@ -126,13 +121,5 @@ class ReportController extends Controller
     private function money(int $cents): string
     {
         return number_format($cents / 100, 2, ',', '');
-    }
-
-    /** Impede que um texto seja executado como fórmula ao abrir a planilha. */
-    private function safeCell(mixed $value): string
-    {
-        $text = (string) $value;
-
-        return preg_match('/^[=+\-@\t\r]/', $text) ? "'".$text : $text;
     }
 }

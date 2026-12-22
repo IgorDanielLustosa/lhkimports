@@ -31,21 +31,27 @@ class EnviarConvite implements ShouldBeEncrypted, ShouldQueue
         }
         $change->user->notifyNow(new ConviteDePerfil($this->token, $change->from_role, $change->to_role));
         $this->current()?->forceFill(['invite_sent_at' => now(), 'invite_failed_at' => null])->save();
-        Audit::log('perfil.convite_enviado', $change->user, ['solicitacao' => $change->id]);
+        $this->audit('perfil.convite_enviado', $change);
     }
 
     public function failed(?Throwable $error): void
     {
         if ($change = $this->current()) {
             $change->forceFill(['invite_failed_at' => now()])->save();
-            Audit::log('perfil.convite_falhou', $change->user, ['solicitacao' => $change->id]);
+            $this->audit('perfil.convite_falhou', $change, 'erro');
         }
+    }
+
+    /** O envio é automático; quem pediu continua identificado nos detalhes. */
+    private function audit(string $action, ProfileChangeRequest $change, string $result = 'sucesso'): void
+    {
+        Audit::automatic('processamento', fn () => Audit::log($action, $change->user, ['solicitacao' => $change->id, 'pedido_por' => $change->requester?->only('id', 'name', 'email')], result: $result));
     }
 
     /** Um convite reenviado, cancelado ou já usado não é mais este. */
     private function current(): ?ProfileChangeRequest
     {
-        return ProfileChangeRequest::with('user')->where('token_hash', hash('sha256', $this->token))
+        return ProfileChangeRequest::with('user', 'requester')->where('token_hash', hash('sha256', $this->token))
             ->where('status', ProfileChangeStatus::PendingInvitation)->find($this->requestId);
     }
 }

@@ -98,7 +98,15 @@ export async function download(path: string, filename: string): Promise<void> {
   const response = await fetch(`${API_URL}/v1${path}`, { credentials: "include" }).catch(
     () => null,
   );
-  if (!response?.ok) throw new ApiError("Não foi possível gerar o arquivo.", response?.status ?? 0);
+  if (!response?.ok) {
+    const error = (await response?.json().catch(() => null)) as { message?: string } | null;
+    throw new ApiError(
+      (response?.status === 422 && error?.message) ||
+        FALLBACK[response?.status ?? 0] ||
+        "Não foi possível gerar o arquivo.",
+      response?.status ?? 0,
+    );
+  }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(await response.blob());
   link.download = filename;

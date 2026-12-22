@@ -1,6 +1,5 @@
-import { PagedList } from "@/components/market/PagedList";
 import { dateTime, money } from "@/lib/api";
-import { eventLabel, SearchList } from "./shared";
+import { SearchList } from "./shared";
 
 export function Customers() {
   return (
@@ -33,30 +32,5 @@ export function Customers() {
         </div>
       )}
     </SearchList>
-  );
-}
-
-export function Audit() {
-  return (
-    <PagedList<{
-      id: number;
-      action: string;
-      user_id: number | null;
-      ip: string | null;
-      created_at: string;
-    }>
-      path="/admin/auditoria"
-      empty="Nenhum registro."
-    >
-      {(entry) => (
-        <div className="flex flex-wrap justify-between gap-2 text-sm">
-          <span className="text-foreground">{eventLabel(entry.action)}</span>
-          <span className="text-muted-foreground">
-            usuário {entry.user_id ?? "não identificado"} · {entry.ip} ·{" "}
-            {dateTime(entry.created_at)}
-          </span>
-        </div>
-      )}
-    </PagedList>
   );
 }

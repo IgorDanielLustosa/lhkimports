@@ -11,13 +11,13 @@ npm ci
 npm run dev
 ```
 
-| Comando | Função |
-|---|---|
-| `npm run build` | Gera a versão de produção em `.output/` |
-| `npm start` | Executa a versão gerada |
-| `npm test` | Testes automatizados |
-| `npm run typecheck` | Verificação de tipos |
-| `npm run lint` | Padrão de código |
+| Comando             | Função                                  |
+| ------------------- | --------------------------------------- |
+| `npm run build`     | Gera a versão de produção em `.output/` |
+| `npm start`         | Executa a versão gerada                 |
+| `npm test`          | Testes automatizados                    |
+| `npm run typecheck` | Verificação de tipos                    |
+| `npm run lint`      | Padrão de código                        |
 
 Textos ficam em `src/data/content.ts` e dados da empresa em `src/config/site.ts`.
 

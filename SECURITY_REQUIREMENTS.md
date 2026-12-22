@@ -17,28 +17,30 @@ Referência obrigatória para todo módulo. Base: OWASP ASVS 5.0 nível 2, OWASP
 
 ## Situação dos controles
 
-| Controle | Situação | Evidência |
-|---|---|---|
-| Sessão por cookie e CSRF | Implementado | `AuthTest`, `api/bootstrap/app.php` |
-| CORS restrito ao site | Implementado | `ApiBaseTest` |
-| Limite de requisições | Implementado, geral | `ApiBaseTest` |
-| Erros sem detalhes internos | Implementado | `ApiBaseTest` |
-| Cabeçalhos de segurança | Implementados; CSP do site ainda não restringe scripts | testes do site e da API |
-| Comandos destrutivos bloqueados em produção | Implementado, sem teste | `AppServiceProvider` |
-| Auditoria de dependências e testes no CI | Implementado | `.github/workflows/ci.yml` |
-| Login, confirmação de e-mail, recuperação, MFA | Implementado | `AuthTest` |
-| Perfis, permissões e trilha de auditoria | Implementado; a trilha é protegida na aplicação, não no banco | `AuthTest` |
-| Convite, ativação e desligamento da equipe | Implementado | `PerfilTest` |
-| Isolamento entre clientes | Implementado | `LojaTest` |
-| Permissão em toda rota do painel | Implementado | `LojaTest` |
-| Exportação sem dados pessoais e sem fórmulas executáveis | Implementado | `LojaTest` |
-| Exclusão da conta pelo cliente | Implementado | `LojaTest` |
-| Uploads de fotos | Implementado, sem antivírus | `LojaTest` |
-| Estoque sob concorrência | Implementado; 20 compras simultâneas em MySQL, com cupom limitado, verificadas manualmente | `App\Services\Checkout` |
-| Webhook assinado, idempotência, valor e moeda | Implementado com respostas simuladas; falta homologar com o Mercado Pago | `MercadoPagoTest` |
-| Análise de segredos (Gitleaks) e estática | Pendente | |
-| Backup externo com restauração testada | Pendente | |
-| WAF (Cloudflare) | Pendente | |
+| Controle                                                                   | Situação                                                                                   | Evidência                           |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------- |
+| Sessão por cookie e CSRF                                                   | Implementado                                                                               | `AuthTest`, `api/bootstrap/app.php` |
+| CORS restrito ao site                                                      | Implementado                                                                               | `ApiBaseTest`                       |
+| Limite de requisições                                                      | Implementado, geral                                                                        | `ApiBaseTest`                       |
+| Erros sem detalhes internos                                                | Implementado                                                                               | `ApiBaseTest`                       |
+| Cabeçalhos de segurança                                                    | Implementados; CSP do site ainda não restringe scripts                                     | testes do site e da API             |
+| Comandos destrutivos bloqueados em produção                                | Implementado, sem teste                                                                    | `AppServiceProvider`                |
+| Auditoria de dependências e testes no CI                                   | Implementado                                                                               | `.github/workflows/ci.yml`          |
+| Login, confirmação de e-mail, recuperação, MFA                             | Implementado                                                                               | `AuthTest`                          |
+| Perfis e permissões                                                        | Implementado                                                                               | `AuthTest`, `LojaTest`              |
+| Auditoria protegida na aplicação e no banco, assinada e conferida todo dia | Implementado; cópia externa imutável pendente, ver [AUDITORIA.md](AUDITORIA.md)            | `AuditoriaTest`                     |
+| Estorno só confirmado pelo gateway                                         | Implementado; falta testar com credenciais do Mercado Pago                                 | `EstornoTest`                       |
+| Convite, ativação e desligamento da equipe                                 | Implementado                                                                               | `PerfilTest`                        |
+| Isolamento entre clientes                                                  | Implementado                                                                               | `LojaTest`                          |
+| Permissão em toda rota do painel                                           | Implementado                                                                               | `LojaTest`                          |
+| Exportação sem dados pessoais e sem fórmulas executáveis                   | Implementado                                                                               | `LojaTest`                          |
+| Exclusão da conta pelo cliente                                             | Implementado                                                                               | `LojaTest`                          |
+| Uploads de fotos                                                           | Implementado, sem antivírus                                                                | `LojaTest`                          |
+| Estoque sob concorrência                                                   | Implementado; 20 compras simultâneas em MySQL, com cupom limitado, verificadas manualmente | `App\Services\Checkout`             |
+| Webhook assinado, idempotência, valor e moeda                              | Implementado com respostas simuladas; falta homologar com o Mercado Pago                   | `MercadoPagoTest`                   |
+| Análise de segredos (Gitleaks) e estática                                  | Pendente                                                                                   |                                     |
+| Backup externo com restauração testada                                     | Pendente                                                                                   |                                     |
+| WAF (Cloudflare)                                                           | Pendente                                                                                   |                                     |
 
 ## Critério de aceite de um módulo
 

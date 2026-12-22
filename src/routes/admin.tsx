@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { Audit } from "@/components/admin/Audit";
 import { Orders, Requests } from "@/components/admin/Orders";
 import { Pending, Reports } from "@/components/admin/Overview";
 import { PaymentSettings } from "@/components/admin/PaymentSettings";
-import { Audit, Customers } from "@/components/admin/People";
+import { Customers } from "@/components/admin/People";
 import { Groups, Products, Stock } from "@/components/admin/Products";
 import { Banners, Coupons, Reviews, Shipping } from "@/components/admin/Store";
 import { Team, Users } from "@/components/admin/Users";
@@ -111,7 +112,12 @@ function AdminPanel({ user }: { user: User }) {
       permission: "usuarios.gerir",
       view: () => <Team me={user} />,
     },
-    { id: "auditoria", label: "Auditoria", permission: "auditoria.ver", view: () => <Audit /> },
+    {
+      id: "auditoria",
+      label: "Auditoria",
+      permission: "auditoria.ver",
+      view: () => <Audit canExport={can("auditoria.exportar")} />,
+    },
   ];
   const allowed = tabs.filter((tab) => can(tab.permission));
   const current = allowed.find((tab) => tab.id === aba) ?? allowed[0];

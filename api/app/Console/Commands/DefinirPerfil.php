@@ -24,6 +24,12 @@ class DefinirPerfil extends Command
             return self::FAILURE;
         }
 
+        if ($role === Role::Master && User::where('role', Role::Master)->whereKeyNot($user->id)->exists()) {
+            $this->error('Já existe um Master, e só pode haver um.');
+
+            return self::FAILURE;
+        }
+
         $user->forceFill(['role' => $role])->save();
         Audit::log('usuario.alterado', $user, ['role' => $role->value, 'origem' => 'servidor']);
         $this->info("{$user->email} agora é {$role->value}.");

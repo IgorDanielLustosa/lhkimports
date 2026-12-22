@@ -216,6 +216,14 @@ class AuthTest extends TestCase
         $this->assertSame([Role::Cliente, Role::Master], [$person->refresh()->role, $master->refresh()->role]);
     }
 
+    public function test_so_existe_um_master(): void
+    {
+        [$first, $second] = [$this->customer(), $this->customer()];
+        $this->artisan('usuario:perfil', ['email' => $first->email, 'perfil' => 'master'])->assertSuccessful();
+        $this->artisan('usuario:perfil', ['email' => $second->email, 'perfil' => 'master'])->assertFailed();
+        $this->assertSame([Role::Master, Role::Cliente], [$first->refresh()->role, $second->refresh()->role]);
+    }
+
     public function test_perfil_so_muda_pelo_proprietario_com_senha_confirmada(): void
     {
         $target = $this->customer();

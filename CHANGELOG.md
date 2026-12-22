@@ -3,7 +3,7 @@
 ## 2026-12-22: perfil Master
 
 - Master escolhe donos e funcionários no Painel > Equipe. Dono escolhe só funcionários e não altera outro dono nem o Master.
-- O Master só é definido no servidor: `php artisan usuario:perfil email master`.
+- Só pode existir um Master, e ele só é definido no servidor: `php artisan usuario:perfil email master`.
 - A tela Equipe explica o que cada perfil pode fazer.
 
 ## 2026-12-22: código por e-mail

@@ -17,11 +17,20 @@ enum Role: string
     public function label(): string
     {
         return match ($this) {
+            self::Master => 'Administrador do sistema',
             self::Proprietario => 'Dono',
-            self::Admin => 'Funcionário (Administrador)',
+            self::Admin => 'Funcionário (Administrador da loja)',
             self::Atendimento, self::Estoquista, self::Financeiro, self::Gerente => 'Funcionário ('.ucfirst($this->value).')',
             default => ucfirst($this->value),
         };
+    }
+
+    /** Ordem das listas: do maior nível para o menor. */
+    public static function rankSql(): string
+    {
+        $cases = array_map(fn (self $role, int $level) => "when '{$role->value}' then {$level}", self::cases(), array_keys(self::cases()));
+
+        return 'case role '.implode(' ', $cases).' end desc';
     }
 
     /** @return list<string> */

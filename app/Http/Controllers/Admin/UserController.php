@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangeProfileRequest;
 use App\Models\AuditLog;
@@ -33,7 +34,7 @@ class UserController extends Controller
                 'antigos' => $q->whereHas('teamMember', fn ($m) => $m->where('active', false)),
                 'pendentes' => $q->whereHas('profileChanges', fn ($c) => $c->whereNotNull('open_key')),
             })
-            ->orderByRaw("role = 'cliente'")->latest('id')->paginate(20);
+            ->orderByRaw(Role::rankSql())->latest('id')->paginate(20);
         $actor = $request->user();
 
         return response()->json($page->through(fn (User $user) => [

@@ -25,3 +25,44 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: testes
+          MYSQL_ROOT_PASSWORD: somente-ci
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -psomente-ci"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    defaults:
+      run:
+        working-directory: api
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: testes
+      DB_USERNAME: root
+      DB_PASSWORD: somente-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer audit
+      - run: vendor/bin/pint --test
+      - run: php artisan test
+      - name: Reverte e refaz as migrations
+        run: php artisan migrate --force && php artisan migrate:rollback --force && php artisan migrate --force
+        env:
+          APP_ENV: testing
+          CACHE_STORE: array

@@ -21,6 +21,8 @@ npm run dev
 
 Textos ficam em `src/data/content.ts` e dados da empresa em `src/config/site.ts`.
 
+A API em Laravel fica em [`api/`](api/README.md).
+
 ## Publicação
 
 A Hostinger publica automaticamente o que entra na `master`. Trabalhe em outra branch e só una à `master` com aprovação.

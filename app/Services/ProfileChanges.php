@@ -254,7 +254,7 @@ class ProfileChanges
         abort_if($change->status === Status::Cancelled, 409, 'Esta solicitação foi cancelada porque a conta ou quem a pediu mudou. Peça um novo convite.');
         RateLimiter::clear('perfil-mfa:'.$user->id);
         $target->notify(new Aviso('Seu novo acesso foi ativado', 'Seu perfil agora é '.$target->role->label().'. Se você não fez essa alteração, troque a senha e fale com o administrador.'));
-        $change->requester->notify(new Aviso('Alteração de perfil concluída', $target->name.' concluiu todas as etapas e agora é '.$target->role->label().'.'));
+        $change->requester->notify(new Aviso('Alteração de perfil concluída', $target->plainName().' concluiu todas as etapas e agora é '.$target->role->label().'.'));
 
         return $recovery;
     }

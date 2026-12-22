@@ -55,6 +55,20 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->mfa_confirmed_at !== null;
     }
 
+    /** Saudação dos e-mails, com o primeiro nome. */
+    public function greeting(): string
+    {
+        $first = mb_substr(explode(' ', $this->plainName())[0], 0, 30);
+
+        return $first === '' ? 'Olá!' : "Olá, {$first}!";
+    }
+
+    /** Só letras: o nome é livre no cadastro e não pode levar links nem formatação para dentro de um e-mail. */
+    public function plainName(): string
+    {
+        return trim(preg_replace("/[^\\p{L}\\p{M}'’\\- ]+|\\s+/u", ' ', $this->name) ?? '', " '’-");
+    }
+
     public function sendEmailVerificationNotification(): void
     {
         app(EmailCode::class)->send($this);

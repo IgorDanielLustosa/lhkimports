@@ -18,8 +18,8 @@ class Aviso extends Notification implements ShouldQueue
         return ['mail'];
     }
 
-    public function toMail(): MailMessage
+    public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->subject($this->subject)->greeting('Olá!')->line($this->text)->salutation('Equipe LHK Imports');
+        return (new MailMessage)->subject($this->subject)->greeting($notifiable->greeting())->line($this->text)->salutation('Equipe LHK Imports');
     }
 }

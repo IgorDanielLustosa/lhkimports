@@ -5,20 +5,15 @@ Laravel 13, PHP 8.3 ou superior e MySQL 8. É a única parte do sistema com aces
 ## O que existe hoje
 
 - **Contas:** cadastro, confirmação de e-mail, login, recuperação de senha, sessões e verificação em duas etapas (obrigatória para a equipe)
-- **Perfis:** cliente, atendimento, financeiro, gerente e administrador, com permissões verificadas no servidor
-- **Lojas:** solicitação com CPF/CNPJ validado e criptografado, aprovação e suspensão
-- **Catálogo:** categorias, produtos, variações, fotos reprocessadas, busca e moderação
-- **Estoque:** reserva na compra, devolução ao vencer ou cancelar, histórico de movimentações
-- **Pedidos:** um pedido com vários vendedores, envio, rastreio e confirmação de entrega
-- **Pagamentos:** Mercado Pago com webhook assinado, sem repetição, com conferência de valor e moeda; reembolso total
-- **Financeiro:** livro de lançamentos, comissão por loja, saldo pendente e disponível, repasses
-- **Auditoria:** trilha das ações sensíveis, sem rota para alterar ou apagar
+- **Perfis:** cliente, atendimento, estoquista, financeiro, gerente, administrador e proprietário. Só o proprietário muda perfis
+- **Catálogo:** categorias e subcategorias, marcas, variações, SKU, código de barras, preço promocional com período, custo restrito, medidas, fotos reprocessadas, filtros
+- **Estoque:** reserva na compra, devolução ao vencer ou cancelar, estoque mínimo, histórico
+- **Compra:** carrinho, cupons, formas de entrega por estado, pagamento pelo Mercado Pago com webhook assinado e reembolso total
+- **Pedidos:** preparação, envio com rastreio, entrega, solicitações de cancelamento, troca e devolução
+- **Loja:** banners, favoritos e avaliações moderadas de quem recebeu o produto
+- **Gestão:** pendências, relatórios, exportação em CSV, clientes, equipe e auditoria
 
-## O que ainda não existe
-
-Cupons, avaliações, favoritos, perguntas, devolução parcial, cálculo de frete por transportadora (hoje cada loja define um valor fixo), atendimento por chamados, campanhas, fidelidade, relatórios avançados e inteligência artificial.
-
-O repasse é um registro: a transferência ao vendedor é feita fora do sistema pelo financeiro.
+O que falta está em [`ROADMAP.md`](../ROADMAP.md).
 
 ## Desenvolvimento
 
@@ -55,7 +50,8 @@ O script pergunta os dados do banco, do e-mail e do Mercado Pago, cria o `.env` 
 
 3. No hPanel, crie a tarefa cron mostrada, a cada minuto.
 4. Confira `https://api.lhkimports.com.br/v1/status` e envie um e-mail de teste: `php artisan app:diagnostico --email=voce@exemplo.com`.
-5. Cadastre-se no site, confirme o e-mail e torne-se administrador: `php artisan usuario:perfil voce@exemplo.com admin`. Ative a verificação em duas etapas para abrir o painel.
+5. Cadastre-se no site, confirme o e-mail e torne-se proprietário: `php artisan usuario:perfil voce@exemplo.com proprietario`. Ative a verificação em duas etapas para abrir o painel.
+6. No painel, cadastre a primeira forma de entrega: sem ela, ninguém consegue comprar.
 
 Para atualizar: `git pull && bash instalar.sh`. Faça antes um backup do banco no hPanel.
 

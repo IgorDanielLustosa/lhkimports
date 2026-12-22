@@ -14,12 +14,12 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use LogicException;
 use PragmaRX\Google2FA\Google2FA;
-use Tests\Concerns\BuildsMarketplace;
+use Tests\Concerns\BuildsShop;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
 {
-    use BuildsMarketplace, RefreshDatabase;
+    use BuildsShop, RefreshDatabase;
 
     private const PASSWORD = 'uma-senha-bem-longa-42';
 
@@ -134,20 +134,20 @@ class AuthTest extends TestCase
 
     public function test_equipe_precisa_de_permissao_e_mfa(): void
     {
-        $this->actingAs($this->customer())->getJson('/v1/admin/resumo')->assertForbidden();
+        $this->actingAs($this->customer())->getJson('/v1/admin/pendencias')->assertForbidden();
         $admin = $this->staff(Role::Admin);
-        $this->actingAs($admin)->getJson('/v1/admin/resumo')->assertOk();
+        $this->actingAs($admin)->getJson('/v1/admin/pendencias')->assertOk();
         $this->getJson('/v1/admin/auditoria')->assertOk();
         $admin->forceFill(['mfa_confirmed_at' => null])->save();
-        $this->actingAs($admin)->getJson('/v1/admin/resumo')->assertForbidden();
+        $this->actingAs($admin)->getJson('/v1/admin/pendencias')->assertForbidden();
         $this->actingAs($this->staff(Role::Atendimento))->getJson('/v1/admin/usuarios')->assertForbidden();
-        $this->actingAs($this->staff(Role::Gerente))->getJson('/v1/admin/repasses')->assertForbidden();
+        $this->actingAs($this->staff(Role::Gerente))->getJson('/v1/admin/usuarios')->assertForbidden();
     }
 
-    public function test_perfil_so_muda_por_admin_com_senha_confirmada(): void
+    public function test_perfil_so_muda_pelo_proprietario_com_senha_confirmada(): void
     {
         $target = $this->customer();
-        $admin = $this->staff(Role::Admin);
+        $admin = $this->staff(Role::Proprietario);
         $this->actingAs($admin)->putJson("/v1/admin/usuarios/{$target->id}", ['role' => 'financeiro'])->assertStatus(423);
         $this->confirmedPassword()->putJson("/v1/admin/usuarios/{$target->id}", ['role' => 'financeiro'])->assertOk();
         $this->assertSame(Role::Financeiro, $target->refresh()->role);

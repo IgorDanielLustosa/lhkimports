@@ -3,39 +3,44 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\Review;
 use App\Services\Checkout;
 use App\Services\OrderFlow;
 use App\Services\Payments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        return response()->json($request->user()->orders()->with('sellerOrders.items', 'sellerOrders.store:id,name')->latest()->paginate(20));
+        return response()->json($request->user()->orders()->with('items')->latest()->paginate(20));
     }
 
     public function show(Request $request, string $id): JsonResponse
     {
         return response()->json(['data' => $this->find($request, $id)
-            ->load('sellerOrders.items', 'sellerOrders.store:id,name', 'histories:id,order_id,seller_order_id,status,created_at')]);
+            ->load('items.variant:id,product_id', 'histories:id,order_id,status,created_at', 'requests')]);
     }
 
     public function store(Request $request, Checkout $checkout, Payments $payments): JsonResponse
     {
         $data = $request->validate([
             'address_id' => ['required', 'integer'],
+            'shipping_id' => ['required', 'integer'],
+            'coupon' => ['nullable', 'string', 'max:30'],
             'idempotency_key' => ['required', 'uuid'],
             'total_cents' => ['required', 'integer', 'min:1'],
         ]);
 
         // Sem provedor pronto, não cria pedido: ele só prenderia o estoque.
-        abort_if(config('marketplace.gateway') === 'mercadopago'
-            && (blank(config('marketplace.mercadopago.token')) || blank(config('marketplace.mercadopago.webhook_secret'))),
+        abort_if(config('loja.gateway') === 'mercadopago'
+            && (blank(config('loja.mercadopago.token')) || blank(config('loja.mercadopago.webhook_secret'))),
             503, 'As compras pela loja ainda não estão abertas.');
 
-        $order = $checkout->place($request->user(), $data['address_id'], $data['idempotency_key'], $data['total_cents']);
+        $order = $checkout->place($request->user(), $data['address_id'], $data['shipping_id'], $data['coupon'] ?? null,
+            $data['idempotency_key'], $data['total_cents']);
 
         return response()->json(['data' => ['id' => $order->id, 'payment_url' => $this->paymentUrl($order, $payments)]], 201);
     }
@@ -59,11 +64,49 @@ class OrderController extends Controller
         return response()->json(['message' => 'Pedido cancelado.']);
     }
 
-    public function confirmDelivery(Request $request, string $id, int $sellerOrderId, OrderFlow $flow): JsonResponse
+    public function confirmDelivery(Request $request, string $id, OrderFlow $flow): JsonResponse
     {
-        $flow->deliver($this->find($request, $id)->sellerOrders()->findOrFail($sellerOrderId), $request->user()->id);
+        $flow->advance($this->find($request, $id)->id, 'entregue', $request->user()->id);
 
         return response()->json(['message' => 'Recebimento confirmado.']);
+    }
+
+    /** Pedido de cancelamento (antes do envio), troca ou devolução (depois). A equipe analisa. */
+    public function requestChange(Request $request, string $id): JsonResponse
+    {
+        $order = $this->find($request, $id);
+        $allowed = match ($order->status) {
+            'pago', 'em_preparacao', 'pronto_para_envio' => ['cancelamento'],
+            'enviado', 'entregue' => ['troca', 'devolucao'],
+            default => [],
+        };
+        abort_if($allowed === [], 422, 'Este pedido não aceita solicitações agora.');
+        $data = $request->validate([
+            'type' => ['required', Rule::in($allowed)],
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+        ]);
+        abort_if($order->requests()->where('status', 'solicitada')->exists(), 409, 'Já existe uma solicitação em análise.');
+
+        return response()->json(['data' => $order->requests()->create($data + ['user_id' => $request->user()->id])], 201);
+    }
+
+    /** Só avalia quem recebeu o produto. A avaliação aparece depois de aprovada. */
+    public function review(Request $request, int $productId): JsonResponse
+    {
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $received = $request->user()->orders()->where('status', 'entregue')
+            ->whereHas('items.variant', fn ($q) => $q->where('product_id', $productId))->exists();
+        abort_unless($received, 403, 'Só é possível avaliar produtos que você recebeu.');
+
+        Review::updateOrCreate(
+            ['product_id' => $productId, 'user_id' => $request->user()->id],
+            ['rating' => $data['rating'], 'comment' => $data['comment'] ?? null, 'status' => 'pendente'],
+        );
+
+        return response()->json(['message' => 'Obrigado! Sua avaliação será publicada após a análise.'], 201);
     }
 
     /** Pedido de outra pessoa responde 404, como se não existisse. */

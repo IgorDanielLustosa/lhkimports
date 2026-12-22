@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
 use App\Notifications\Aviso;
 use App\Services\Audit;
 use App\Services\Mfa;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
@@ -128,6 +131,32 @@ class AccountController extends Controller
         $request->user()->addresses()->findOrFail($id)->delete();
 
         return response()->json(['message' => 'Endereço removido.']);
+    }
+
+    /** Apaga os dados da conta. Pedidos são mantidos pelo prazo legal, ligados a uma conta anônima. */
+    public function destroy(Request $request): JsonResponse
+    {
+        $this->checkPassword($request);
+        $user = $request->user();
+        abort_if($user->role !== Role::Cliente, 403, 'Contas da equipe são encerradas pelo proprietário.');
+        abort_if($user->orders()->whereNotIn('status', ['entregue', 'cancelado', 'reembolsado'])->exists(), 422,
+            'Você tem pedidos em andamento. Conclua-os antes de excluir a conta.');
+
+        DB::transaction(function () use ($user) {
+            $user->addresses()->delete();
+            $user->cartItems()->delete();
+            $user->favorites()->detach();
+            $user->forceFill([
+                'name' => 'Conta excluída', 'email' => 'excluida-'.$user->id.'@invalid', 'password' => Str::random(64),
+                'email_verified_at' => null, 'suspended_at' => now(), 'mfa_secret' => null, 'mfa_recovery_codes' => null, 'mfa_confirmed_at' => null,
+            ])->save();
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+            Audit::log('conta.excluida', $user);
+        });
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+
+        return response()->json(['message' => 'Sua conta foi excluída.']);
     }
 
     private function checkPassword(Request $request): void

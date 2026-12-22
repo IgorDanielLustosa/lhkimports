@@ -2,6 +2,11 @@
 
 return [
     'required' => 'Preencha :attribute.',
+    'required_if' => 'Preencha o campo :attribute.',
+    'required_unless' => 'Preencha o campo :attribute.',
+    'lt' => ['numeric' => 'O campo :attribute deve ser menor que o preço normal.'],
+    'date' => 'Informe uma data válida em :attribute.',
+    'date_format' => 'Informe uma data válida em :attribute.',
     'required_if_accepted' => 'Preencha :attribute.',
     'email' => 'Informe um e-mail válido.',
     'confirmed' => 'A confirmação não confere.',
@@ -37,12 +42,16 @@ return [
     'password' => ['uncompromised' => 'Esta senha apareceu em vazamentos conhecidos. Escolha outra.'],
     'attributes' => [
         'name' => 'nome', 'email' => 'e-mail', 'password' => 'senha', 'new_password' => 'nova senha', 'code' => 'código',
-        'document' => 'CPF ou CNPJ', 'description' => 'descrição', 'brand' => 'marca', 'category_id' => 'categoria',
-        'shipping_cents' => 'frete', 'shipping_days' => 'prazo de entrega', 'recipient' => 'destinatário', 'phone' => 'telefone',
+        'description' => 'descrição', 'category_id' => 'categoria',
+        'recipient' => 'destinatário', 'phone' => 'telefone',
         'zip' => 'CEP', 'street' => 'rua', 'number' => 'número', 'complement' => 'complemento', 'district' => 'bairro',
         'city' => 'cidade', 'state' => 'estado', 'carrier' => 'transportadora', 'tracking_code' => 'código de rastreio',
-        'amount_cents' => 'valor', 'quantity' => 'quantidade', 'reference' => 'comprovante', 'variants' => 'variações',
+        'quantity' => 'quantidade', 'variants' => 'variações',
         'variants.*.name' => 'nome da variação', 'variants.*.price_cents' => 'preço', 'variants.*.stock' => 'estoque',
-        'commission_bps' => 'comissão', 'slug' => 'nome', 'address_id' => 'endereço', 'status' => 'situação',
+        'slug' => 'nome', 'address_id' => 'endereço', 'shipping_id' => 'forma de entrega', 'status' => 'situação', 'summary' => 'resumo',
+        'brand_id' => 'marca', 'variants.*.sku' => 'SKU', 'variants.*.barcode' => 'código de barras', 'variants.*.cost_cents' => 'custo',
+        'variants.*.promo_price_cents' => 'preço promocional', 'variants.*.min_stock' => 'estoque mínimo', 'price_cents' => 'preço',
+        'value' => 'valor', 'days' => 'prazo', 'title' => 'título', 'link' => 'link', 'image' => 'foto', 'reason' => 'motivo',
+        'answer' => 'resposta', 'rating' => 'nota', 'comment' => 'comentário', 'role' => 'perfil', 'max_uses' => 'limite de usos',
     ],
 ];

@@ -5,13 +5,14 @@ namespace Tests\Concerns;
 use App\Enums\Role;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\ProductVariant;
-use App\Models\Store;
+use App\Models\ShippingMethod;
 use App\Models\User;
 use App\Services\Inventory;
 use Illuminate\Support\Str;
 
-trait BuildsMarketplace
+trait BuildsShop
 {
     protected function customer(): User
     {
@@ -26,27 +27,21 @@ trait BuildsMarketplace
         return $user;
     }
 
-    protected function makeStore(string $status = 'aprovada', int $shipping = 1000): Store
-    {
-        $store = new Store(['name' => 'Loja '.Str::random(4), 'shipping_cents' => $shipping, 'shipping_days' => 5]);
-        $store->forceFill([
-            'user_id' => $this->customer()->id, 'slug' => Str::lower(Str::random(12)), 'status' => $status,
-            'document' => '52998224725', 'document_hash' => hash('sha256', Str::random()), 'commission_bps' => 1000,
-        ])->save();
-
-        return $store;
-    }
-
-    protected function makeVariant(Store $store, int $price = 5000, int $stock = 10): ProductVariant
+    protected function makeVariant(int $price = 5000, int $stock = 10, array $extra = []): ProductVariant
     {
         $name = 'Produto '.Str::random(5);
         $category = Category::first() ?? tap(new Category(['name' => 'Geral']), fn ($c) => $c->forceFill(['slug' => 'geral'])->save());
-        $product = $store->products()->make(['name' => $name, 'description' => 'Descrição do produto', 'category_id' => $category->id]);
-        $product->forceFill(['slug' => Str::slug($name), 'status' => 'ativo'])->save();
-        $variant = $product->variants()->create(['name' => 'Padrão', 'price_cents' => $price]);
+        $product = new Product(['name' => $name, 'description' => 'Descrição do produto', 'category_id' => $category->id, 'status' => 'ativo']);
+        $product->forceFill(['slug' => Str::slug($name)])->save();
+        $variant = $product->variants()->create(['name' => 'Padrão', 'price_cents' => $price] + $extra);
         app(Inventory::class)->move($variant->id, $stock, 'entrada');
 
         return $variant->refresh();
+    }
+
+    protected function makeShipping(array $data = []): ShippingMethod
+    {
+        return ShippingMethod::create($data + ['name' => 'Entrega padrão', 'price_cents' => 1000, 'days' => 5]);
     }
 
     protected function makeAddress(User $user): int
@@ -58,14 +53,18 @@ trait BuildsMarketplace
     }
 
     /** @param array<int, int> $items variação => quantidade */
-    protected function placeOrder(User $user, array $items): Order
+    protected function placeOrder(User $user, array $items, ?string $coupon = null): Order
     {
         foreach ($items as $variantId => $quantity) {
             $user->cartItems()->create(['product_variant_id' => $variantId, 'quantity' => $quantity]);
         }
-        $total = $this->actingAs($user)->getJson('/v1/carrinho')->assertOk()->json('data.total_cents');
+        $address = $this->makeAddress($user);
+        $shipping = (ShippingMethod::first() ?? $this->makeShipping())->id;
+        $total = $this->actingAs($user)->getJson("/v1/carrinho?endereco={$address}&entrega={$shipping}&cupom={$coupon}")
+            ->assertOk()->json('data.total_cents');
         $id = $this->postJson('/v1/pedidos', [
-            'address_id' => $this->makeAddress($user), 'idempotency_key' => (string) Str::uuid(), 'total_cents' => $total,
+            'address_id' => $address, 'shipping_id' => $shipping, 'coupon' => $coupon,
+            'idempotency_key' => (string) Str::uuid(), 'total_cents' => $total,
         ])->assertCreated()->json('data.id');
 
         return Order::findOrFail($id);

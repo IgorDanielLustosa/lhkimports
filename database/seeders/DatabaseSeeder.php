@@ -3,8 +3,11 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
+use App\Models\Brand;
 use App\Models\Category;
-use App\Models\Store;
+use App\Models\Coupon;
+use App\Models\Product;
+use App\Models\ShippingMethod;
 use App\Models\User;
 use App\Services\Images;
 use App\Services\Inventory;
@@ -29,34 +32,31 @@ class DatabaseSeeder extends Seeder
             return $user;
         };
         $user('Cliente Demo', 'cliente@example.com');
-        $user('Admin Demo', 'admin@example.com', Role::Admin);
+        foreach ([Role::Proprietario, Role::Estoquista, Role::Atendimento] as $role) {
+            $user(ucfirst($role->value).' Demo', $role->value.'@example.com', $role);
+        }
 
-        $stores = collect([['Loja Tech Demo', '11222333000181', 1990], ['Loja Estilo Demo', '52998224725', 2490]])
-            ->map(function ($data, $i) use ($user) {
-                $store = new Store(['name' => $data[0], 'description' => 'Loja fictícia para demonstração.', 'shipping_cents' => $data[2], 'shipping_days' => 5 + $i * 2]);
-                $store->forceFill([
-                    'user_id' => $user('Vendedor '.($i + 1), 'vendedor'.($i + 1).'@example.com')->id, 'slug' => Str::slug($data[0]),
-                    'status' => 'aprovada', 'document' => $data[1], 'document_hash' => Store::hashDocument($data[1]), 'commission_bps' => 1000,
-                ])->save();
-
-                return $store;
-            });
+        ShippingMethod::create(['name' => 'Entrega local', 'states' => ['DF', 'GO'], 'price_cents' => 1500, 'free_above_cents' => 30000, 'days' => 3]);
+        ShippingMethod::create(['name' => 'Entrega nacional', 'price_cents' => 3490, 'days' => 10]);
+        Coupon::create(['code' => 'BEMVINDO10', 'type' => 'percentual', 'value' => 10]);
+        $brand = new Brand(['name' => 'Demo']);
+        $brand->forceFill(['slug' => 'demo'])->save();
 
         foreach ([
-            ['Informática', 0, 'Placa de vídeo 8 GB', 'cat-informatica', [['Padrão', 219900, 4]]],
-            ['Eletrônicos', 0, 'Fone de ouvido sem fio', 'cat-eletronicos', [['Preto', 34990, 12], ['Branco', 36990, 2]]],
-            ['Games', 0, 'Controle sem fio', 'cat-games', [['Padrão', 42900, 7]]],
-            ['Mobilidade', 0, 'Bicicleta elétrica urbana', 'cat-mobilidade', [['Aro 26', 589900, 1]]],
-            ['Perfumes', 1, 'Perfume amadeirado', 'cat-perfumes', [['50 ml', 28990, 9], ['100 ml', 42990, 5]]],
-            ['Acessórios', 1, 'Kit relógio e fone', 'cat-acessorios', [['Padrão', 79900, 0]]],
-        ] as [$categoryName, $storeIndex, $name, $image, $variants]) {
+            ['Informática', null, 'Placa de vídeo 8 GB', 'cat-informatica', [['Padrão', 219900, 4]]],
+            ['Eletrônicos', 29990, 'Fone de ouvido sem fio', 'cat-eletronicos', [['Preto', 34990, 12], ['Branco', 36990, 2]]],
+            ['Games', null, 'Controle sem fio', 'cat-games', [['Padrão', 42900, 7]]],
+            ['Mobilidade', null, 'Bicicleta elétrica urbana', 'cat-mobilidade', [['Aro 26', 589900, 1]]],
+            ['Perfumes', null, 'Perfume amadeirado', 'cat-perfumes', [['50 ml', 28990, 9], ['100 ml', 42990, 5]]],
+            ['Acessórios', null, 'Kit relógio e fone', 'cat-acessorios', [['Padrão', 79900, 0]]],
+        ] as [$categoryName, $promo, $name, $image, $variants]) {
             $category = new Category(['name' => $categoryName]);
             $category->forceFill(['slug' => Str::slug($categoryName)])->save();
-            $product = $stores[$storeIndex]->products()->make(['name' => $name, 'brand' => 'Demo', 'category_id' => $category->id,
-                'description' => "Produto fictício para demonstração.\n\nEste texto aparece na página do produto e é escrito pelo vendedor."]);
-            $product->forceFill(['slug' => Str::slug($name), 'status' => 'ativo'])->save();
+            $product = new Product(['name' => $name, 'brand_id' => $brand->id, 'category_id' => $category->id, 'status' => 'ativo', 'featured' => $promo === null,
+                'summary' => 'Produto fictício para demonstração.', 'description' => "Produto fictício para demonstração.\n\nEste texto aparece na página do produto."]);
+            $product->forceFill(['slug' => Str::slug($name)])->save();
             foreach ($variants as [$variantName, $price, $stock]) {
-                $variant = $product->variants()->create(['name' => $variantName, 'price_cents' => $price]);
+                $variant = $product->variants()->create(['name' => $variantName, 'price_cents' => $price, 'promo_price_cents' => $promo, 'min_stock' => 2]);
                 if ($stock) {
                     $inventory->move($variant->id, $stock, 'entrada');
                 }

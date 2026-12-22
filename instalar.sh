@@ -53,6 +53,16 @@ if ! "$PHP" artisan app:diagnostico; then
     echo "Algo não está certo. Corrija o arquivo .env (ou apague-o para responder de novo) e execute este script outra vez."
     exit 1
 fi
+# A versão antiga (marketplace) criava a tabela "stores". Nada é apagado: é preciso decidir antes.
+ESQUEMA=$("$PHP" artisan tinker --execute='echo Schema::hasTable("stores") ? "antigo" : "ok";' | tail -n 1)
+if [ "$ESQUEMA" = "antigo" ]; then
+    echo "Este banco tem as tabelas da versão antiga. Nada foi alterado."
+    echo "Crie um banco MySQL novo e vazio, apague o arquivo .env e execute este script outra vez."
+    exit 1
+elif [ "$ESQUEMA" != "ok" ]; then
+    echo "Não foi possível conferir o banco. Nada foi alterado."
+    exit 1
+fi
 "$PHP" artisan migrate --force
 [ -e public/storage ] || "$PHP" artisan storage:link
 "$PHP" artisan config:cache

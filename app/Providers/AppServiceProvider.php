@@ -19,10 +19,10 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(PaymentGateway::class, fn () => match (config('marketplace.gateway')) {
+        $this->app->singleton(PaymentGateway::class, fn () => match (config('loja.gateway')) {
             'mercadopago' => new MercadoPagoGateway(
-                config('marketplace.mercadopago.token'),
-                config('marketplace.mercadopago.webhook_secret'),
+                config('loja.mercadopago.token'),
+                config('loja.mercadopago.webhook_secret'),
             ),
             'simulado' => $this->app->isProduction()
                 ? throw new RuntimeException('O pagamento simulado não pode ser usado em produção.')

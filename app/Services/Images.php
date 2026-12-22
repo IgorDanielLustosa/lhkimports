@@ -9,6 +9,8 @@ use Illuminate\Validation\ValidationException;
 
 class Images
 {
+    public const RULES = ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200,max_width=5000,max_height=5000'];
+
     private const MAX_SIDE = 1600;
 
     /** Redesenha a imagem: descarta metadados e qualquer conteúdo escondido no arquivo original. */
@@ -29,7 +31,7 @@ class Images
 
         ob_start();
         imagewebp($target, null, 82);
-        $path = 'produtos/'.Str::random(40).'.webp';
+        $path = 'fotos/'.Str::random(40).'.webp';
         Storage::disk('public')->put($path, ob_get_clean());
 
         return $path;

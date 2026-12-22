@@ -8,20 +8,29 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'brand', 'description', 'category_id'])]
+#[Fillable(['name', 'summary', 'description', 'category_id', 'brand_id', 'featured', 'status', 'weight_g', 'height_cm', 'width_cm', 'length_cm'])]
 class Product extends Model
 {
-    /** Produtos ativos de lojas aprovadas. */
-    public function scopeVisible(Builder $query): void
+    protected function casts(): array
     {
-        $query->where('status', 'ativo')
-            ->whereHas('store', fn (Builder $store) => $store->where('status', 'aprovada'))
-            ->whereHas('variants', fn (Builder $variant) => $variant->where('active', true));
+        return ['featured' => 'boolean'];
     }
 
-    public function store(): BelongsTo
+    public function scopeVisible(Builder $query): void
     {
-        return $this->belongsTo(Store::class);
+        $query->where('status', 'ativo')->whereHas('variants', fn (Builder $variant) => $variant->where('active', true));
+    }
+
+    /** Acrescenta menor preço vigente, preço normal dessa faixa, estoque e nota. */
+    public function scopeForListing(Builder $query): void
+    {
+        $variants = fn () => ProductVariant::whereColumn('product_id', 'products.id')->where('active', true);
+
+        $query->with('images', 'category:id,name,slug', 'brand:id,name,slug')->addSelect([
+            'price_cents' => $variants()->selectRaw('min('.ProductVariant::CURRENT_PRICE_SQL.')', [now(), now()]),
+            'regular_cents' => $variants()->selectRaw('min(price_cents)'),
+            'stock' => $variants()->selectRaw('sum(stock)'),
+        ])->withAvg(['reviews as rating' => fn ($reviews) => $reviews->where('status', 'publicada')], 'rating');
     }
 
     public function category(): BelongsTo
@@ -29,13 +38,23 @@ class Product extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
     public function variants(): HasMany
     {
-        return $this->hasMany(ProductVariant::class);
+        return $this->hasMany(ProductVariant::class)->orderBy('id');
     }
 
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
     }
 }

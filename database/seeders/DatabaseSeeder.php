@@ -38,7 +38,7 @@ class DatabaseSeeder extends Seeder
 
         ShippingMethod::create(['name' => 'Entrega local', 'states' => ['DF', 'GO'], 'price_cents' => 1500, 'free_above_cents' => 30000, 'days' => 3]);
         ShippingMethod::create(['name' => 'Entrega nacional', 'price_cents' => 3490, 'days' => 10]);
-        Coupon::create(['code' => 'BEMVINDO10', 'type' => 'percentual', 'value' => 10]);
+        Coupon::create(['code' => 'BEMVINDO10', 'type' => 'percentual', 'value' => 10, 'announced' => true]);
         $brand = new Brand(['name' => 'Demo']);
         $brand->forceFill(['slug' => 'demo'])->save();
 

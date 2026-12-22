@@ -54,6 +54,7 @@ return new class extends Migration
             $table->timestamp('starts_at')->nullable();
             $table->timestamp('ends_at')->nullable();
             $table->boolean('active')->default(true);
+            $table->boolean('announced')->default(false);
             $table->timestamps();
         });
 

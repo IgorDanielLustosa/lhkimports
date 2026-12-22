@@ -42,6 +42,7 @@ class StoreController extends Controller
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date'],
             'active' => ['boolean'],
+            'announced' => ['boolean'],
         ]);
         $data['value'] = $data['value'] ?? 0;
         $data['min_items_cents'] = $data['min_items_cents'] ?? 0;

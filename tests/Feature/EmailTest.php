@@ -14,6 +14,7 @@ class EmailTest extends TestCase
     public function test_todo_email_leva_a_logo_e_o_nome_da_pessoa(): void
     {
         config(['app.frontend_url' => 'https://loja.example']);
+        app()->setLocale('pt_BR');
         $user = new User(['name' => 'José da Silva', 'email' => 'jose@example.com']);
         foreach ([new Aviso('Assunto', 'Texto'), new PedidoAtualizado('1', 'Assunto', 'Texto'), new CodigoEmail('123456'), new RedefinirSenha('token')] as $mail) {
             $html = (string) $mail->toMail($user)->render();

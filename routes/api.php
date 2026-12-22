@@ -1,10 +1,12 @@
 <?php
 
+use App\Contact\ContactSettings;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileActivationController;
@@ -58,6 +60,17 @@ Route::prefix('v1')->group(function (): void {
             Route::get('/enderecos', 'addresses');
             Route::post('/enderecos', 'storeAddress');
             Route::delete('/enderecos/{id}', 'destroyAddress')->whereNumber('id');
+        });
+
+        Route::controller(ContactController::class)->group(function (): void {
+            Route::get('/conta/dados', 'show');
+            Route::put('/conta/dados', 'update')->middleware('throttle:sensivel');
+            Route::get('/cep/{cep}', 'cep')->where('cep', '\d{8}')->middleware('throttle:perfil');
+            // Recusadas enquanto o canal estiver desligado no painel.
+            Route::middleware(['verified', 'throttle:sensivel'])->group(function (): void {
+                Route::post('/conta/telefone/codigo', 'sendCode');
+                Route::post('/conta/telefone/confirmar', 'confirmCode');
+            });
         });
 
         Route::middleware('verified')->group(function (): void {
@@ -126,6 +139,18 @@ Route::prefix('v1')->group(function (): void {
                     Route::get('/pagamentos', 'show');
                     Route::put('/pagamentos', 'update')->middleware(['throttle:sensivel', 'password.confirm']);
                 });
+
+                Route::prefix('contato')->controller(Admin\ContactSettingsController::class)->middleware('permissao:contato.configurar')
+                    ->whereIn('channel', array_keys(ContactSettings::CHANNELS))->group(function (): void {
+                        Route::get('/', 'show');
+                        Route::middleware(['throttle:sensivel', 'password.confirm'])->group(function (): void {
+                            Route::put('/', 'updateLimits');
+                            Route::put('/{channel}', 'updateProvider');
+                            Route::post('/{channel}/testar', 'test');
+                            Route::post('/{channel}/conferir', 'confirmTest');
+                            Route::put('/{channel}/situacao', 'toggle');
+                        });
+                    });
 
                 Route::controller(Admin\UserController::class)->middleware('permissao:usuarios.gerir')->group(function (): void {
                     Route::get('/usuarios', 'index');

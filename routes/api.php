@@ -108,6 +108,11 @@ Route::prefix('v1')->group(function (): void {
                     Route::get('/exportar/{type}', 'export')->whereIn('type', ['pedidos', 'estoque'])->middleware('permissao:relatorios.ver');
                 });
 
+                Route::controller(Admin\PaymentSettingsController::class)->middleware('permissao:pagamentos.configurar')->group(function (): void {
+                    Route::get('/pagamentos', 'show');
+                    Route::put('/pagamentos', 'update')->middleware(['throttle:sensivel', 'password.confirm']);
+                });
+
                 Route::controller(Admin\StoreController::class)->group(function (): void {
                     Route::middleware('permissao:promocoes.gerir')->group(function (): void {
                         Route::get('/cupons', 'coupons');

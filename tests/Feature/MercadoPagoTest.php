@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\Order;
 use App\Models\PaymentEvent;
 use App\Payments\PaymentGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -19,6 +21,8 @@ class MercadoPagoTest extends TestCase
 
     private array $remote = [];
 
+    private array $account = ['status' => 200, 'body' => []];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -28,6 +32,7 @@ class MercadoPagoTest extends TestCase
         Http::preventStrayRequests();
         Http::fake([
             '*/checkout/preferences' => Http::response(['id' => 'pref', 'init_point' => 'https://www.mercadopago.com.br/pagar']),
+            '*/users/me' => fn () => Http::response($this->account['body'], $this->account['status']),
             '*/v1/payments/*' => fn () => Http::response($this->remote),
         ]);
     }
@@ -74,6 +79,40 @@ class MercadoPagoTest extends TestCase
         ])->assertStatus(503);
         $this->webhook(secret: '')->assertUnauthorized();
         $this->assertSame([0, 10], [Order::count(), $variant->refresh()->stock]);
+    }
+
+    public function test_so_o_proprietario_cadastra_as_chaves_e_elas_nao_voltam_para_a_tela(): void
+    {
+        $this->withHeader('Origin', 'http://localhost');
+        $token = 'APP_USR-'.str_repeat('1', 40).'WXYZ';
+        $keys = ['token' => $token, 'webhook_secret' => str_repeat('b', 32)];
+        foreach ([Role::Admin, Role::Financeiro, Role::Gerente] as $role) {
+            $this->actingAs($this->staff($role))->confirmedPassword()->putJson('/v1/admin/pagamentos', $keys)->assertForbidden();
+            $this->getJson('/v1/admin/pagamentos')->assertForbidden();
+        }
+
+        $this->app['session']->flush();
+        $this->actingAs($this->staff(Role::Proprietario))->putJson('/v1/admin/pagamentos', $keys)->assertStatus(423);
+        $this->confirmedPassword()->putJson('/v1/admin/pagamentos', ['token' => 'qualquer'] + $keys)->assertJsonValidationErrors('token');
+        $this->account = ['status' => 401, 'body' => []];
+        $this->putJson('/v1/admin/pagamentos', $keys)->assertJsonValidationErrors('token');
+        $this->assertDatabaseCount('settings', 0);
+
+        $this->account = ['status' => 200, 'body' => ['site_id' => 'MLB', 'tags' => ['test_user']]];
+        $response = $this->putJson('/v1/admin/pagamentos', $keys)->assertOk()
+            ->assertJsonPath('data.configured', true)->assertJsonPath('data.test', true)->assertJsonPath('data.token_end', 'WXYZ');
+        $this->assertStringNotContainsString($token, $response->getContent().$this->getJson('/v1/admin/pagamentos')->getContent());
+        // No banco e na auditoria as chaves também não aparecem.
+        $this->assertStringNotContainsString($token, DB::table('settings')->value('value'));
+        $this->assertStringNotContainsString($token, (string) json_encode(DB::table('audit_logs')->get()));
+
+        // Campo vazio mantém a chave guardada; a nova assinatura passa a valer nos avisos.
+        $this->putJson('/v1/admin/pagamentos', ['token' => '', 'webhook_secret' => str_repeat('c', 32)])->assertJsonPath('data.token_end', 'WXYZ');
+        $this->order();
+        $this->app->forgetInstance(PaymentGateway::class);
+        $this->webhook()->assertUnauthorized();
+        $this->webhook(secret: str_repeat('c', 32))->assertOk();
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/v1/payments/') && $request->hasHeader('Authorization', 'Bearer '.$token));
     }
 
     public function test_assinatura_falsa_ou_antiga_e_recusada(): void

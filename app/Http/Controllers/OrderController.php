@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Review;
+use App\Payments\MercadoPagoCredentials;
 use App\Services\Checkout;
 use App\Services\OrderFlow;
 use App\Services\Payments;
@@ -36,7 +37,7 @@ class OrderController extends Controller
 
         // Sem provedor pronto, não cria pedido: ele só prenderia o estoque.
         abort_if(config('loja.gateway') === 'mercadopago'
-            && (blank(config('loja.mercadopago.token')) || blank(config('loja.mercadopago.webhook_secret'))),
+            && ! app(MercadoPagoCredentials::class)->complete(),
             503, 'As compras pela loja ainda não estão abertas.');
 
         $order = $checkout->place($request->user(), $data['address_id'], $data['shipping_id'], $data['coupon'] ?? null,

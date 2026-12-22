@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Payments\MercadoPagoCredentials;
 use App\Payments\MercadoPagoGateway;
 use App\Payments\PaymentGateway;
 use App\Payments\SimulatedGateway;
@@ -20,15 +21,19 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(PaymentGateway::class, fn () => match (config('loja.gateway')) {
-            'mercadopago' => new MercadoPagoGateway(
-                config('loja.mercadopago.token'),
-                config('loja.mercadopago.webhook_secret'),
-            ),
+            'mercadopago' => $this->mercadoPago(),
             'simulado' => $this->app->isProduction()
                 ? throw new RuntimeException('O pagamento simulado não pode ser usado em produção.')
                 : new SimulatedGateway,
             default => throw new RuntimeException('Nenhum provedor de pagamento configurado.'),
         });
+    }
+
+    private function mercadoPago(): MercadoPagoGateway
+    {
+        $credentials = $this->app->make(MercadoPagoCredentials::class)->current();
+
+        return new MercadoPagoGateway($credentials['token'], $credentials['webhook_secret']);
     }
 
     public function boot(): void

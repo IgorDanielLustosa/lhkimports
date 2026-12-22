@@ -7,10 +7,11 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
+use SensitiveParameter;
 
 class MercadoPagoGateway implements PaymentGateway
 {
-    public function __construct(private string $token, private string $webhookSecret) {}
+    public function __construct(#[SensitiveParameter] private string $token, #[SensitiveParameter] private string $webhookSecret) {}
 
     public function name(): string
     {

@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Payments\MercadoPagoGateway;
+use App\Payments\PaymentGateway;
+use App\Payments\SimulatedGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -10,9 +13,24 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use RuntimeException;
 
 class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->singleton(PaymentGateway::class, fn () => match (config('marketplace.gateway')) {
+            'mercadopago' => new MercadoPagoGateway(
+                config('marketplace.mercadopago.token'),
+                config('marketplace.mercadopago.webhook_secret'),
+            ),
+            'simulado' => $this->app->isProduction()
+                ? throw new RuntimeException('O pagamento simulado não pode ser usado em produção.')
+                : new SimulatedGateway,
+            default => throw new RuntimeException('Nenhum provedor de pagamento configurado.'),
+        });
+    }
+
     public function boot(): void
     {
         $production = $this->app->isProduction();
@@ -31,7 +49,10 @@ class AppServiceProvider extends ServiceProvider
             ? Password::min(12)->uncompromised()
             : Password::min(12));
 
-        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)
-            ->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
+        // O catálogo tem limite maior: o servidor do site consulta em nome dos visitantes.
+        RateLimiter::for('api', fn (Request $request) => $request->is('v1/catalogo/*')
+            ? Limit::perMinute(1200)->by('catalogo:'.$request->ip())
+            : Limit::perMinute(120)->by('api:'.($request->user()?->getAuthIdentifier() ?? $request->ip())));
+        RateLimiter::for('sensivel', fn (Request $request) => Limit::perMinute(10)->by('sensivel:'.$request->ip()));
     }
 }

@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use App\Notifications\Aviso;
+use App\Services\Audit;
+use App\Services\Mfa;
+use Illuminate\Auth\Events\Verified;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Validation\ValidationException;
+
+class AuthController extends Controller
+{
+    /** A resposta é igual para e-mail novo ou já cadastrado, para não revelar quem tem conta. */
+    public function register(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:100'],
+            'email' => ['required', 'string', 'email', 'max:190'],
+            'password' => ['required', 'string', 'max:200', 'confirmed', PasswordRule::defaults()],
+        ]);
+        $data['email'] = Str::lower($data['email']);
+
+        if ($existing = User::where('email', $data['email'])->first()) {
+            Hash::make($data['password']);
+            $existing->notify(new Aviso('Você já tem uma conta', 'Alguém tentou criar uma conta com este e-mail. Se foi você, entre normalmente ou use "Esqueci minha senha".'));
+        } else {
+            $user = User::create($data);
+            $user->sendEmailVerificationNotification();
+            Audit::log('conta.criada', $user, userId: $user->id);
+        }
+
+        return response()->json(['message' => 'Enviamos um e-mail com as próximas instruções.'], 201);
+    }
+
+    public function login(Request $request, Mfa $mfa): JsonResponse
+    {
+        // Sem sessão, a requisição não veio do site autorizado.
+        abort_unless($request->hasSession(), 403, 'Origem não permitida.');
+
+        $data = $request->validate([
+            'email' => ['required', 'string', 'max:190'],
+            'password' => ['required', 'string', 'max:200'],
+            'code' => ['nullable', 'string', 'max:20'],
+        ]);
+        $email = Str::lower($data['email']);
+        $key = 'login:'.hash('sha256', $email.'|'.$request->ip());
+        $accountKey = 'login-conta:'.hash('sha256', $email);
+
+        if (RateLimiter::tooManyAttempts($key, 5) || RateLimiter::tooManyAttempts($accountKey, 30)) {
+            abort(429, 'Muitas tentativas. Aguarde alguns minutos.');
+        }
+
+        $user = User::where('email', $email)->first();
+        // Sempre calcula um hash, para o tempo de resposta não revelar se a conta existe.
+        $valid = $user ? Hash::check($data['password'], $user->password) : (Hash::make($data['password']) && false);
+
+        if (! $valid) {
+            $this->fail($key, $accountKey, $user);
+        }
+
+        abort_if($user->suspended_at !== null, 403, 'Conta suspensa. Fale com o atendimento.');
+
+        if ($user->hasMfa()) {
+            if (blank($data['code'] ?? null)) {
+                return response()->json(['mfa_required' => true]);
+            }
+            if (! $mfa->verify($user, $data['code'])) {
+                $this->fail($key, $accountKey, $user, 'code', 'Código inválido.');
+            }
+        }
+
+        RateLimiter::clear($key);
+        if (Hash::needsRehash($user->password)) {
+            $user->forceFill(['password' => $data['password']])->save();
+        }
+        Auth::guard('web')->login($user);
+        $request->session()->regenerate();
+        $request->session()->passwordConfirmed();
+        Audit::log('login.sucesso', $user);
+
+        return response()->json(['user' => $this->profile($user)]);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return response()->json(['message' => 'Você saiu da conta.']);
+    }
+
+    public function me(Request $request): JsonResponse
+    {
+        return response()->json(['user' => $this->profile($request->user())]);
+    }
+
+    public function verifyEmail(int $id, string $hash): RedirectResponse
+    {
+        $user = User::findOrFail($id);
+        abort_unless(hash_equals(sha1($user->email), $hash), 403);
+
+        if ($user->markEmailAsVerified()) {
+            event(new Verified($user));
+        }
+
+        return redirect()->away(config('app.frontend_url').'/entrar?verificado=1');
+    }
+
+    public function resendVerification(Request $request): JsonResponse
+    {
+        if (! $request->user()->hasVerifiedEmail()) {
+            $request->user()->sendEmailVerificationNotification();
+        }
+
+        return response()->json(['message' => 'E-mail de confirmação enviado.']);
+    }
+
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate(['email' => ['required', 'string', 'email', 'max:190']]);
+        Password::sendResetLink(['email' => Str::lower($data['email'])]);
+
+        return response()->json(['message' => 'Se o e-mail estiver cadastrado, você receberá um link para criar uma nova senha.']);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string', 'max:200'],
+            'email' => ['required', 'string', 'email', 'max:190'],
+            'password' => ['required', 'string', 'max:200', 'confirmed', PasswordRule::defaults()],
+        ]);
+
+        $status = Password::reset($data, function (User $user, string $password) {
+            $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+            $user->notify(new Aviso('Sua senha foi alterada', 'A senha da sua conta foi alterada e todas as sessões foram encerradas. Se não foi você, fale conosco imediatamente.'));
+            Audit::log('senha.redefinida', $user, userId: $user->id);
+        });
+
+        if ($status !== Password::PASSWORD_RESET) {
+            throw ValidationException::withMessages(['email' => 'Link inválido ou vencido. Peça um novo.']);
+        }
+
+        return response()->json(['message' => 'Senha alterada. Entre com a nova senha.']);
+    }
+
+    private function fail(string $key, string $accountKey, ?User $user, string $field = 'email', string $message = 'E-mail ou senha incorretos.'): never
+    {
+        RateLimiter::hit($key, 300);
+        RateLimiter::hit($accountKey, 900);
+        Audit::log('login.falha', $user, userId: $user?->id);
+
+        throw ValidationException::withMessages([$field => $message]);
+    }
+
+    private function profile(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'email_verified' => $user->hasVerifiedEmail(),
+            'mfa' => $user->hasMfa(),
+            'role' => $user->role->value,
+            'permissions' => $user->role->permissions(),
+            'store' => $user->store?->only('id', 'name', 'status'),
+        ];
+    }
+}

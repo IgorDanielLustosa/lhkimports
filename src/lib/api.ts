@@ -16,7 +16,7 @@ export class ApiError extends Error {
 }
 
 const FALLBACK: Record<number, string> = {
-  0: "Não foi possível conectar. Verifique sua internet e tente de novo.",
+  0: "Este serviço não está disponível agora. Tente de novo em alguns minutos.",
   401: "Entre na sua conta para continuar.",
   403: "Você não tem acesso a esta área.",
   404: "Não encontrado.",
@@ -43,7 +43,12 @@ export async function api<T>(path: string, { method = "GET", body }: Options = {
     const isForm = body instanceof FormData;
     if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
 
-    const init: RequestInit = { method, headers, credentials: "include" };
+    const init: RequestInit = {
+      method,
+      headers,
+      credentials: "include",
+      signal: AbortSignal.timeout(body instanceof FormData ? 60_000 : 15_000),
+    };
     if (body !== undefined) init.body = isForm ? body : JSON.stringify(body);
     const response = await fetch(`${API_URL}/v1${path}`, init);
 

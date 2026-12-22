@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageTitle, Shell } from "@/components/market/Shell";
-import { secondaryButton, Thumb } from "@/components/market/ui";
+import { primaryButton, secondaryButton, Thumb } from "@/components/market/ui";
 import { site } from "@/config/site";
 import { api, money } from "@/lib/api";
 import type { Category, ProductCard } from "@/lib/market";
@@ -52,6 +52,7 @@ export const Route = createFileRoute("/loja")({
     ],
     links: [{ rel: "canonical", href: `${site.url}/loja` }],
   }),
+  errorComponent: LojaIndisponivel,
   component: Loja,
 });
 
@@ -167,6 +168,22 @@ function Loja() {
           )}
         </nav>
       )}
+    </Shell>
+  );
+}
+
+function LojaIndisponivel() {
+  return (
+    <Shell>
+      <div className="mx-auto max-w-xl py-16 text-center">
+        <PageTitle>A loja está em preparação</PageTitle>
+        <p className="mb-6 text-muted-foreground">
+          Enquanto isso, conte o que você procura e nossa equipe encontra para você.
+        </p>
+        <a href="/#sob-encomenda" className={primaryButton}>
+          Pedir sob encomenda
+        </a>
+      </div>
     </Shell>
   );
 }

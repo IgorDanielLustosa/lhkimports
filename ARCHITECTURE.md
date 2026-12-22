@@ -20,6 +20,7 @@ Navegador ──► Site (React, TanStack Start) ── lhkimports.com.br
 | Prazo     | Pedido não pago em 60 minutos é cancelado e devolve o estoque       | `pedidos:expirar`                |
 | Pagamento | Só é confirmado após consulta ao provedor, com valor e moeda iguais | `api/app/Services/Payments.php`  |
 | Situação | A equipe só avança o pedido na ordem permitida; o cliente confirma o recebimento | `api/app/Services/OrderFlow.php` |
+| Confirmação de e-mail | Código de 6 dígitos; só o resumo fica guardado | `api/app/Services/EmailCode.php` |
 | Permissão | Toda rota do painel exige uma permissão e a verificação em duas etapas | `api/app/Enums/Role.php` |
 | Histórico | Auditoria, estoque e situação do pedido só recebem registros novos         | `api/app/Models/AppendOnly.php`  |
 

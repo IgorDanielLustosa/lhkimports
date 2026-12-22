@@ -6,8 +6,8 @@ use App\Enums\Role;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Notifications\Aviso;
+use App\Notifications\CodigoEmail;
 use App\Notifications\RedefinirSenha;
-use App\Notifications\VerificarEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -46,7 +46,7 @@ class AuthTest extends TestCase
         $user = User::first();
         $this->assertSame(Role::Cliente, $user->role);
         $this->assertFalse($user->hasVerifiedEmail());
-        Notification::assertSentTo($user, VerificarEmail::class);
+        Notification::assertSentTo($user, CodigoEmail::class);
         Notification::assertSentTo($user, Aviso::class);
     }
 
@@ -80,6 +80,7 @@ class AuthTest extends TestCase
     public function test_mfa_completo(): void
     {
         $user = $this->user();
+        $user->forceFill(['role' => Role::Atendimento])->save();
         $this->actingAs($user)->postJson('/v1/conta/mfa')->assertStatus(423);
         $secret = $this->confirmedPassword()->postJson('/v1/conta/mfa')->assertOk()->json('secret');
         $code = app(Google2FA::class)->getCurrentOtp($secret);
@@ -122,14 +123,63 @@ class AuthTest extends TestCase
         $this->postJson('/v1/senha/redefinir', $data)->assertUnprocessable();
     }
 
-    public function test_link_de_confirmacao_exige_assinatura(): void
+    private function sentCode(User $user): string
+    {
+        return Notification::sent($user, CodigoEmail::class)->last()->code;
+    }
+
+    public function test_codigo_do_email_libera_a_conta_uma_unica_vez(): void
     {
         $user = User::factory()->unverified()->create()->refresh();
-        $url = (new VerificarEmail)->toMail($user)->actionUrl;
         $this->actingAs($user)->getJson('/v1/carrinho')->assertForbidden();
-        $this->get(str_replace('signature=', 'signature=0', $url))->assertForbidden();
-        $this->get($url)->assertRedirect();
+        $this->postJson('/v1/email/reenviar', ['email' => $user->email])->assertOk();
+        $first = $this->sentCode($user);
+        $this->postJson('/v1/email/reenviar', ['email' => $user->email])->assertOk();
+        $code = $this->sentCode($user);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
+
+        $try = fn (string $code, ?string $email = null) => $this->postJson('/v1/email/confirmar', ['email' => $email ?? $user->email, 'code' => $code]);
+        if ($first !== $code) {
+            $try($first)->assertJsonValidationErrors('code');
+        }
+        // A resposta não revela se a conta existe, e o código não serve para outra conta.
+        $other = User::factory()->unverified()->create();
+        $this->assertSame($try($code, 'ninguem@example.com')->json(), $try($code, $other->email)->json());
+        $try($code)->assertOk();
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
+        $this->actingAs($user)->getJson('/v1/carrinho')->assertOk();
+        $try($code)->assertJsonValidationErrors('code');
+    }
+
+    public function test_codigo_do_email_vence_e_bloqueia_apos_cinco_erros(): void
+    {
+        $user = User::factory()->unverified()->create()->refresh();
+        $send = fn () => $this->postJson('/v1/email/reenviar', ['email' => $user->email])->assertOk();
+        $try = fn (string $code) => $this->postJson('/v1/email/confirmar', ['email' => $user->email, 'code' => $code]);
+
+        $send();
+        $this->travel(16)->minutes();
+        $try($this->sentCode($user))->assertUnprocessable();
+
+        $send();
+        $code = $this->sentCode($user);
+        for ($i = 0; $i < 5; $i++) {
+            $try($code === '000000' ? '111111' : '000000')->assertUnprocessable();
+        }
+        $try($code)->assertUnprocessable();
+        $this->assertFalse($user->refresh()->hasVerifiedEmail());
+
+        // No máximo cinco envios por hora para a mesma conta.
+        $this->travel(2)->minutes();
+        for ($i = 0; $i < 5; $i++) {
+            $send();
+        }
+        Notification::assertSentToTimes($user, CodigoEmail::class, 5);
+    }
+
+    public function test_duas_etapas_sao_so_da_equipe(): void
+    {
+        $this->actingAs($this->customer())->confirmedPassword()->postJson('/v1/conta/mfa')->assertForbidden();
     }
 
     public function test_equipe_precisa_de_permissao_e_mfa(): void

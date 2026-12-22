@@ -74,7 +74,7 @@ function Account({ user }: { user: User }) {
           <Addresses />
         </Panel>
       ) : !user.email_verified ? (
-        <VerifyEmail />
+        <VerifyEmail email={user.email} />
       ) : aba === "favoritos" ? (
         <Favorites />
       ) : (
@@ -169,7 +169,8 @@ function Security({ user }: { user: User }) {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-2">
-      <Mfa active={user.mfa} />
+      {/* Cliente confirma só o e-mail; as duas etapas são da equipe. */}
+      {(user.permissions.length > 0 || user.mfa) && <Mfa active={user.mfa} />}
       <Panel title="Trocar senha">
         <form
           className="space-y-4"
@@ -331,7 +332,7 @@ function Mfa({ active }: { active: boolean }) {
       ) : (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Além da senha, pede um código do seu celular. Protege a conta mesmo se a senha vazar.
+            Obrigatória para a equipe abrir o painel. Além da senha, pede um código do seu celular.
           </p>
           {start.error && <Notice tone="error">{start.error.message}</Notice>}
           <button

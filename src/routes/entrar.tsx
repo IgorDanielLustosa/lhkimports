@@ -21,7 +21,12 @@ function Entrar() {
   const login = useAction(
     (body: unknown) =>
       api<{ user?: User; mfa_required?: true }>("/entrar", { method: "POST", body }),
-    (result) => (result.mfa_required ? setMfa(true) : void navigate({ to: "/conta" })),
+    (result) => {
+      if (result.mfa_required) return setMfa(true);
+      // A equipe só abre o painel depois de ativar as duas etapas.
+      const setup = result.user?.permissions.length && !result.user.mfa;
+      void navigate({ to: "/conta", search: setup ? { aba: "seguranca" } : {} });
+    },
   );
 
   return (
@@ -36,7 +41,9 @@ function Entrar() {
               login.mutate(Object.fromEntries(new FormData(event.currentTarget)));
             }}
           >
-            {verificado && <Notice>E-mail confirmado. Agora é só entrar.</Notice>}
+            {verificado && (
+              <Notice>E-mail confirmado. Sua conta está liberada, agora é só entrar.</Notice>
+            )}
             <Field label="E-mail" name="email" type="email" autoComplete="email" required />
             <Field
               label="Senha"

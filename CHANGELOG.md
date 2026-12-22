@@ -1,5 +1,10 @@
 # Histórico de mudanças
 
+## 2026-12-22: código por e-mail
+
+- A conta é confirmada com um código de 6 dígitos, no lugar do link. Vale 15 minutos, uma vez, com até 5 tentativas por código e 5 envios por hora.
+- Cliente usa só o código do e-mail. Dono, administrador e funcionários usam também a verificação em duas etapas.
+
 ## 2026-12-22: Mercado Pago pelo painel
 
 - Tela Pagamentos, só para o proprietário, com senha confirmada. O token é testado no Mercado Pago antes de ser salvo.

@@ -1,5 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
 import { PageTitle, Shell } from "@/components/market/Shell";
+import { VerifyEmail } from "@/components/market/VerifyEmail";
 import { Field, fieldError, Notice, Panel, primaryButton } from "@/components/market/ui";
 import { api } from "@/lib/api";
 import { useAction } from "@/lib/market";
@@ -12,6 +14,8 @@ export const Route = createFileRoute("/cadastro")({
 });
 
 function Cadastro() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState("");
   const register = useAction((body: unknown) =>
     api<{ message: string }>("/cadastro", { method: "POST", body }),
   );
@@ -19,16 +23,21 @@ function Cadastro() {
   return (
     <Shell>
       <div className="mx-auto max-w-md">
-        <PageTitle>Criar conta</PageTitle>
+        <PageTitle>{register.data ? "Confirme seu e-mail" : "Criar conta"}</PageTitle>
         <Panel>
           {register.data ? (
-            <Notice>{register.data.message} Confira também a caixa de spam.</Notice>
+            <VerifyEmail
+              email={email}
+              onDone={() => void navigate({ to: "/entrar", search: { verificado: 1 } })}
+            />
           ) : (
             <form
               className="space-y-4"
               onSubmit={(event) => {
                 event.preventDefault();
-                register.mutate(Object.fromEntries(new FormData(event.currentTarget)));
+                const data = new FormData(event.currentTarget);
+                setEmail(String(data.get("email")).trim());
+                register.mutate(Object.fromEntries(data));
               }}
             >
               <Field

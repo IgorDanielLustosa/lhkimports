@@ -29,16 +29,16 @@ Route::prefix('v1')->group(function (): void {
         Route::middleware('throttle:sensivel')->group(function (): void {
             Route::post('/cadastro', 'register');
             Route::post('/entrar', 'login');
+            Route::post('/email/confirmar', 'confirmEmail');
+            Route::post('/email/reenviar', 'resendCode');
             Route::post('/senha/esqueci', 'forgotPassword');
             Route::post('/senha/redefinir', 'resetPassword');
         });
-        Route::get('/email/verificar/{id}/{hash}', 'verifyEmail')->whereNumber('id')->middleware('signed')->name('verification.verify');
     });
 
     Route::middleware(['auth:sanctum', 'ativo'])->group(function (): void {
         Route::get('/eu', [AuthController::class, 'me']);
         Route::post('/sair', [AuthController::class, 'logout']);
-        Route::post('/email/reenviar', [AuthController::class, 'resendVerification'])->middleware('throttle:sensivel');
 
         Route::prefix('conta')->controller(AccountController::class)->group(function (): void {
             Route::middleware('throttle:sensivel')->group(function (): void {

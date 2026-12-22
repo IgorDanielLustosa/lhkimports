@@ -14,7 +14,9 @@ export const Route = createFileRoute("/carrinho")({
   component: () => (
     <Shell>
       <PageTitle>Carrinho</PageTitle>
-      <RequireUser>{(user) => (user.email_verified ? <CartView /> : <VerifyEmail />)}</RequireUser>
+      <RequireUser>
+        {(user) => (user.email_verified ? <CartView /> : <VerifyEmail email={user.email} />)}
+      </RequireUser>
     </Shell>
   ),
 });

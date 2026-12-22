@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { api } from "@/lib/api";
+import { useRef, useState } from "react";
+import { api, ApiError } from "@/lib/api";
+import { formatPhone } from "@/lib/br";
 import { useAction, useApi, type Address } from "@/lib/market";
 import { Field, fieldError, inputClass, Notice, primaryButton, secondaryButton } from "./ui";
 
@@ -29,6 +30,8 @@ export function Addresses({
 }) {
   const { data, error } = useApi<{ data: Address[] }>("/conta/enderecos");
   const [adding, setAdding] = useState(false);
+  const [zipMessage, setZipMessage] = useState("");
+  const lastZip = useRef("");
   const create = useAction(
     (body: unknown) => api<{ data: Address }>("/conta/enderecos", { method: "POST", body }),
     (result) => {
@@ -39,6 +42,37 @@ export function Addresses({
   const remove = useAction((id: number) => api(`/conta/enderecos/${id}`, { method: "DELETE" }));
   if (error) return <Notice tone="error">{error.message}</Notice>;
   if (!data) return <p className="text-sm text-muted-foreground">Carregando…</p>;
+
+  /** Preenche rua, bairro, cidade e estado pelo CEP. Se não der, a pessoa preenche à mão. */
+  async function findZip(input: HTMLInputElement) {
+    const zip = input.value.replace(/\D/g, "");
+    if (zip === lastZip.current) return;
+    lastZip.current = zip;
+    setZipMessage("");
+    if (zip.length !== 8) return;
+    const form = input.form;
+    setZipMessage("Buscando o endereço…");
+    try {
+      const found = await api<{ data: Record<"street" | "district" | "city" | "state", string> }>(
+        `/cep/${zip}`,
+      );
+      if (lastZip.current !== zip || !form) return;
+      for (const [name, value] of Object.entries(found.data)) {
+        const field = form.elements.namedItem(name);
+        if (value && (field instanceof HTMLInputElement || field instanceof HTMLSelectElement))
+          field.value = value;
+      }
+      setZipMessage("Endereço preenchido. Confira e informe o número.");
+    } catch (failure) {
+      if (lastZip.current !== zip) return;
+      setZipMessage(
+        failure instanceof ApiError && failure.status === 404
+          ? "CEP não encontrado. Confira ou preencha à mão."
+          : "Não deu para buscar o CEP. Preencha o endereço à mão.",
+      );
+    }
+  }
+
   const showForm = adding || data.data.length === 0;
 
   return (
@@ -89,7 +123,7 @@ export function Addresses({
           {(
             [
               ["recipient", "Quem recebe", "name", "sm:col-span-3"],
-              ["phone", "Telefone com DDD", "tel", "sm:col-span-3"],
+              ["phone", "Telefone com DDD", "tel-national", "sm:col-span-3"],
               ["zip", "CEP", "postal-code", "sm:col-span-2"],
               ["street", "Rua ou quadra", "address-line1", "sm:col-span-4"],
               ["number", "Número", "off", "sm:col-span-2"],
@@ -106,6 +140,17 @@ export function Addresses({
               className={className}
               required={name !== "complement"}
               error={fieldError(create.error, name)}
+              {...(name === "zip" && {
+                inputMode: "numeric" as const,
+                maxLength: 9,
+                hint: zipMessage,
+                onChange: (event) => void findZip(event.target),
+              })}
+              {...(name === "phone" && {
+                type: "tel",
+                maxLength: 20,
+                onBlur: (event) => (event.target.value = formatPhone(event.target.value)),
+              })}
             />
           ))}
           <label className="text-sm text-muted-foreground sm:col-span-2">

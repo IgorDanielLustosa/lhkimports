@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Enums\ProfileChangeStatus;
 use App\Enums\Role;
+use App\Models\ContactConfirmation;
 use App\Notifications\Aviso;
+use App\Rules\ValidPhone;
 use App\Services\Audit;
 use App\Services\Mfa;
 use App\Services\ProfileChanges;
+use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -134,7 +137,7 @@ class AccountController extends Controller
         abort_if($request->user()->addresses()->count() >= 20, 422, 'Limite de endereços atingido.');
         $data = $request->validate([
             'recipient' => ['required', 'string', 'max:100'],
-            'phone' => ['required', 'string', 'regex:/^[0-9()+\-\s]{10,20}$/'],
+            'phone' => ['required', 'string', new ValidPhone],
             'zip' => ['required', 'string', 'regex:/^\d{5}-?\d{3}$/'],
             'street' => ['required', 'string', 'max:120'],
             'number' => ['required', 'string', 'max:20'],
@@ -144,6 +147,7 @@ class AccountController extends Controller
             'state' => ['required', 'in:AC,AL,AP,AM,BA,CE,DF,ES,GO,MA,MT,MS,MG,PA,PB,PR,PE,PI,RJ,RN,RS,RO,RR,SC,SP,SE,TO'],
         ]);
         $data['zip'] = str_replace('-', '', $data['zip']);
+        $data['phone'] = Phone::normalize($data['phone']);
 
         return response()->json(['data' => $request->user()->addresses()->create($data)], 201);
     }
@@ -170,11 +174,13 @@ class AccountController extends Controller
             Audit::log('conta.excluida', $user, before: $snapshot);
             $changes->cancelOpenFor($user);
             $user->addresses()->delete();
+            ContactConfirmation::where('user_id', $user->id)->delete();
             $user->cartItems()->delete();
             $user->favorites()->detach();
             $user->forceFill([
                 'name' => 'Conta excluída', 'email' => 'excluida-'.$user->id.'@invalid', 'password' => Str::random(64),
                 'email_verified_at' => null, 'suspended_at' => now(), 'mfa_secret' => null, 'mfa_recovery_codes' => null, 'mfa_confirmed_at' => null,
+                'phone' => null, 'phone_verified_at' => null, 'phone_verified_via' => null, 'cpf' => null,
             ])->save();
             DB::table('sessions')->where('user_id', $user->id)->delete();
         });

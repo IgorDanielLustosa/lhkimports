@@ -19,6 +19,7 @@ O CI executa tudo a cada envio, com a API em MySQL 8.4, e também desfaz e refaz
 
 ## Ainda não testado
 
+- Envio por Zenvia, Twilio e WhatsApp oficial, e consulta real ao ViaCEP
 - Pagamento e estorno, reais ou de teste, no Mercado Pago
 - Envio de e-mail pela Hostinger
 - API instalada na Hostinger

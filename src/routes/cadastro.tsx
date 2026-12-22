@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageTitle, Shell } from "@/components/market/Shell";
+import { CpfField, PhoneField } from "@/components/market/ContactFields";
 import { VerifyEmail } from "@/components/market/VerifyEmail";
 import { Field, fieldError, Notice, Panel, primaryButton } from "@/components/market/ui";
 import { api } from "@/lib/api";
@@ -54,6 +55,12 @@ function Cadastro() {
                 autoComplete="email"
                 required
                 error={fieldError(register.error, "email")}
+              />
+              <PhoneField label="Telefone com DDD (opcional)" error={register.error} />
+              <CpfField
+                label="CPF (opcional)"
+                hint="Guardado com criptografia."
+                error={register.error}
               />
               <Field
                 label="Senha"

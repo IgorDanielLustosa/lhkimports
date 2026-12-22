@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Audit } from "@/components/admin/Audit";
 import { Orders, Requests } from "@/components/admin/Orders";
 import { Pending, Reports } from "@/components/admin/Overview";
+import { ContactSettings } from "@/components/admin/ContactSettings";
 import { PaymentSettings } from "@/components/admin/PaymentSettings";
 import { Customers } from "@/components/admin/People";
 import { Groups, Products, Stock } from "@/components/admin/Products";
@@ -99,6 +100,12 @@ function AdminPanel({ user }: { user: User }) {
       label: "Pagamentos",
       permission: "pagamentos.configurar",
       view: () => <PaymentSettings />,
+    },
+    {
+      id: "contato",
+      label: "SMS e WhatsApp",
+      permission: "contato.configurar",
+      view: () => <ContactSettings />,
     },
     {
       id: "usuarios",

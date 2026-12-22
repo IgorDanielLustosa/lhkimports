@@ -32,10 +32,10 @@ function Privacidade() {
           <section>
             <h2 className="text-lg font-semibold text-foreground">1. Dados coletados</h2>
             <p className="mt-3">
-              Na conta: nome, e-mail e senha, guardada de forma que não pode ser lida. Na compra:
-              endereço, telefone, produtos e valores. O endereço do pedido é guardado com
-              criptografia. Por segurança, registramos o endereço IP e o navegador usados nos
-              acessos.
+              Na conta: nome, e-mail e senha, guardada de forma que não pode ser lida, e, se você
+              quiser informar, telefone e CPF, que fica criptografado. Na compra: endereço,
+              telefone, produtos e valores. O endereço do pedido é guardado com criptografia. Por
+              segurança, registramos o endereço IP e o navegador usados nos acessos.
             </p>
           </section>
           <section>
@@ -48,9 +48,9 @@ function Privacidade() {
           <section>
             <h2 className="text-lg font-semibold text-foreground">3. Com quem compartilhamos</h2>
             <p className="mt-3">
-              A transportadora recebe nome, telefone e endereço para fazer a entrega. O pagamento é
-              feito no Mercado Pago; não recebemos nem guardamos os dados do cartão. Não vendemos
-              dados pessoais.
+              A transportadora recebe nome, telefone e endereço para fazer a entrega. Para completar
+              o endereço, o ViaCEP recebe só o CEP. O pagamento é feito no Mercado Pago; não
+              recebemos nem guardamos os dados do cartão. Não vendemos dados pessoais.
             </p>
           </section>
           <section>

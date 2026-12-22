@@ -4,9 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Notifications\Aviso;
+use App\Rules\ValidCpf;
+use App\Rules\ValidPhone;
 use App\Services\Audit;
 use App\Services\EmailCode;
 use App\Services\Mfa;
+use App\Support\Cpf;
+use App\Support\Phone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +31,9 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:190'],
             'password' => ['required', 'string', 'max:200', 'confirmed', PasswordRule::defaults()],
+            // Opcionais: a única confirmação obrigatória é a do e-mail.
+            'phone' => ['nullable', 'string', new ValidPhone],
+            'cpf' => ['nullable', 'string', new ValidCpf],
         ]);
         $data['email'] = Str::lower($data['email']);
 
@@ -34,7 +41,11 @@ class AuthController extends Controller
             Hash::make($data['password']);
             $existing->notify(new Aviso('Você já tem uma conta', 'Alguém tentou criar uma conta com este e-mail. Se foi você, entre normalmente ou use "Esqueci minha senha".'));
         } else {
-            $user = User::create($data);
+            $user = new User($request->only('name', 'password') + ['email' => $data['email']]);
+            $user->forceFill([
+                'phone' => isset($data['phone']) ? Phone::normalize($data['phone']) : null,
+                'cpf' => isset($data['cpf']) ? Cpf::normalize($data['cpf']) : null,
+            ])->save();
             $codes->send($user);
             Audit::log('conta.criada', $user, userId: $user->id);
         }

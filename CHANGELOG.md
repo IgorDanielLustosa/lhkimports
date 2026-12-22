@@ -1,5 +1,15 @@
 # Histórico de mudanças
 
+## 2026-12-22: telefone, CPF e CEP do cliente
+
+- Cadastro e Minha conta > Meus dados aceitam telefone e CPF, os dois opcionais. O CPF passa pela conta dos dígitos verificadores e o telefone, pelo formato. A única confirmação obrigatória continua sendo a do e-mail.
+- O CEP preenche o endereço pelo ViaCEP. A consulta sai do servidor. Se ele não responder, o endereço é preenchido à mão.
+- Painel > SMS e WhatsApp, só para o Administrador do sistema e o Dono: provedor, chaves, validade, tentativas e reenvios. Os dois canais começam desativados e, assim, nada é enviado a clientes.
+- Ativar exige um teste com código recebido no celular e uma ação separada. Trocar o provedor ou uma chave desativa o canal.
+- Com um canal ativo, o cliente pode confirmar o telefone em Minha conta. Comprar não depende disso.
+- O cadastro e o acesso da equipe não mudaram.
+- Tabela nova: `contact_confirmations`. Colunas novas em `users`: `phone`, `phone_verified_at`, `phone_verified_via` e `cpf`.
+
 ## 2026-12-22: nova auditoria e estorno em três etapas
 
 - Painel > Auditoria mostra nome, e-mail e perfil de quem agiu, com busca, filtros, indicadores, detalhes com antes e depois e exportação em CSV.

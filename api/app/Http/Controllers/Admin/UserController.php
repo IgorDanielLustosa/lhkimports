@@ -42,8 +42,8 @@ class UserController extends Controller
             ...$user->only('id', 'name', 'email', 'role', 'created_at', 'suspended_at'),
             'email_verified' => $user->hasVerifiedEmail(),
             'mfa' => $user->hasMfa(),
-            // O cadastro não pede telefone; vale o do endereço mais recente.
-            'phone' => $user->latestAddress?->phone,
+            // Sem telefone no cadastro, vale o do endereço mais recente.
+            'phone' => $user->phone ?? $user->latestAddress?->phone,
             'member' => $user->teamMember?->only('role', 'active', 'joined_at', 'rejoined_at', 'left_at'),
             'change' => $user->latestProfileChange ? $this->change($user->latestProfileChange) : null,
             'can_manage' => Gate::forUser($actor)->allows('manage', $user),

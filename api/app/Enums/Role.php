@@ -48,7 +48,7 @@ enum Role: string
                 'promocoes.gerir', 'entregas.gerir', 'vitrine.gerir', 'clientes.ver', 'relatorios.ver'],
             self::Admin => $admin,
             // Só o proprietário define a equipe e a conta que recebe os pagamentos.
-            self::Proprietario, self::Master => [...$admin, 'usuarios.gerir', 'pagamentos.configurar', 'auditoria.exportar'],
+            self::Proprietario, self::Master => [...$admin, 'usuarios.gerir', 'pagamentos.configurar', 'contato.configurar', 'auditoria.exportar'],
         };
     }
 

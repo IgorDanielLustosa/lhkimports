@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { ContactData } from "@/components/account/ContactData";
 import { MfaQr, RecoveryCodes } from "@/components/account/mfa";
 import { Addresses } from "@/components/market/Addresses";
 import { PagedList } from "@/components/market/PagedList";
@@ -31,6 +32,7 @@ const TABS = [
   { id: "pedidos", label: "Pedidos" },
   { id: "favoritos", label: "Favoritos" },
   { id: "enderecos", label: "Endereços" },
+  { id: "dados", label: "Meus dados" },
   { id: "seguranca", label: "Segurança" },
 ];
 
@@ -84,12 +86,15 @@ function Account({ user }: { user: User }) {
         </div>
       )}
       <Tabs
-        items={TABS}
+        // Telefone e CPF são da conta de cliente; a equipe continua como estava.
+        items={TABS.filter((tab) => tab.id !== "dados" || user.role === "cliente")}
         current={aba}
         onChange={(id) => void setTab({ search: { aba: id }, replace: true })}
       />
       {aba === "seguranca" ? (
         <Security user={user} />
+      ) : aba === "dados" && user.role === "cliente" ? (
+        <ContactData />
       ) : aba === "enderecos" ? (
         <Panel className="max-w-3xl">
           <Addresses />

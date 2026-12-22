@@ -15,12 +15,11 @@ use App\Services\Images;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-/** Promoções, entregas, vitrine, avaliações, clientes, equipe e auditoria. */
+/** Promoções, entregas, vitrine, avaliações, clientes e auditoria. */
 class StoreController extends Controller
 {
     private const STATES = 'AC,AL,AP,AM,BA,CE,DF,ES,GO,MA,MT,MS,MG,PA,PB,PR,PE,PI,RJ,RN,RS,RO,RR,SC,SP,SE,TO';
@@ -128,37 +127,6 @@ class StoreController extends Controller
             ->paginate(20);
 
         return response()->json($page->through(fn (User $user) => $user->only('id', 'name', 'email', 'created_at', 'suspended_at', 'paid_orders', 'spent_cents')));
-    }
-
-    public function users(Request $request): JsonResponse
-    {
-        return response()->json($this->search($request)->orderByRaw("role = 'cliente'")
-            ->paginate(20, ['id', 'name', 'email', 'role', 'suspended_at', 'mfa_confirmed_at', 'created_at']));
-    }
-
-    public function updateUser(Request $request, int $id): JsonResponse
-    {
-        abort_if($id === $request->user()->id, 403, 'Você não pode alterar a própria conta aqui.');
-        $manages = $request->user()->role->manages();
-        $data = $request->validate([
-            'role' => ['sometimes', Rule::enum(Role::class)->only($manages)],
-            'suspended' => ['sometimes', 'boolean'],
-        ]);
-        $user = User::findOrFail($id);
-        abort_unless(in_array($user->role, $manages, true), 403, 'Você não pode alterar uma conta deste nível.');
-
-        if (isset($data['role'])) {
-            abort_unless($user->hasVerifiedEmail(), 422, 'A pessoa precisa confirmar o e-mail primeiro.');
-            $user->role = Role::from($data['role']);
-        }
-        if (isset($data['suspended'])) {
-            $user->suspended_at = $data['suspended'] ? now() : null;
-        }
-        $user->save();
-        DB::table('sessions')->where('user_id', $user->id)->delete();
-        Audit::log('usuario.alterado', $user, $data);
-
-        return response()->json(['data' => $user->only('id', 'name', 'email', 'role', 'suspended_at')]);
     }
 
     /** Somente leitura: não existe rota para alterar ou apagar a trilha. */

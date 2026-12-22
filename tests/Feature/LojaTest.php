@@ -64,14 +64,15 @@ class LojaTest extends TestCase
     public function test_so_o_proprietario_muda_perfis_e_ninguem_muda_o_proprio(): void
     {
         $person = $this->customer();
-        $this->actingAs($this->staff(Role::Admin))->confirmedPassword()->putJson("/v1/admin/usuarios/{$person->id}", ['role' => 'gerente'])->assertForbidden();
+        $this->actingAs($this->staff(Role::Admin))->confirmedPassword()->putJson("/v1/admin/usuarios/{$person->id}/perfil", ['role' => 'gerente'])->assertForbidden();
 
         $owner = $this->staff(Role::Proprietario);
-        $this->actingAs($owner)->confirmedPassword()->putJson("/v1/admin/usuarios/{$owner->id}", ['role' => 'cliente'])->assertForbidden();
-        $this->putJson("/v1/admin/usuarios/{$person->id}", ['role' => 'proprietario'])->assertUnprocessable();
+        $this->actingAs($owner)->confirmedPassword()->putJson("/v1/admin/usuarios/{$owner->id}/perfil", ['role' => 'cliente'])->assertForbidden();
+        $this->putJson("/v1/admin/usuarios/{$person->id}/perfil", ['role' => 'proprietario'])->assertUnprocessable();
         $this->putJson("/v1/admin/usuarios/{$this->staff(Role::Proprietario)->id}", ['suspended' => true])->assertForbidden();
-        $this->putJson("/v1/admin/usuarios/{$person->id}", ['role' => 'estoquista'])->assertOk();
-        $this->assertSame(Role::Estoquista, $person->refresh()->role);
+        $this->putJson("/v1/admin/usuarios/{$person->id}/perfil", ['role' => 'estoquista'])->assertOk();
+        // Promoção só vale depois do convite; ver PerfilTest.
+        $this->assertSame(Role::Cliente, $person->refresh()->role);
     }
 
     public function test_produto_preco_sku_e_estoque(): void

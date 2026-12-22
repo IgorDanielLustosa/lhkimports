@@ -7,6 +7,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ProfileActivationController;
 use App\Http\Controllers\WebhookController;
 use App\Models\Order;
 use App\Services\Payments;
@@ -36,6 +37,8 @@ Route::prefix('v1')->group(function (): void {
         });
     });
 
+    Route::post('/perfil/convite', [ProfileActivationController::class, 'preview'])->middleware('throttle:perfil');
+
     Route::middleware(['auth:sanctum', 'ativo'])->group(function (): void {
         Route::get('/eu', [AuthController::class, 'me']);
         Route::post('/sair', [AuthController::class, 'logout']);
@@ -47,6 +50,7 @@ Route::prefix('v1')->group(function (): void {
                 Route::post('/excluir', 'destroy');
                 Route::post('/mfa/confirmar', 'confirmMfa');
                 Route::post('/mfa/desativar', 'disableMfa');
+                Route::post('/mfa/codigos', 'renewRecoveryCodes');
             });
             Route::post('/mfa', 'startMfa')->middleware('password.confirm');
             Route::get('/sessoes', 'sessions');
@@ -57,6 +61,15 @@ Route::prefix('v1')->group(function (): void {
         });
 
         Route::middleware('verified')->group(function (): void {
+            // Ativação do novo perfil pela própria pessoa convidada.
+            Route::get('/perfil/pendente', [ProfileActivationController::class, 'pending']);
+            Route::prefix('perfil')->middleware('throttle:perfil')->controller(ProfileActivationController::class)->group(function (): void {
+                Route::post('/confirmar', 'confirm');
+                Route::post('/codigo', 'sendCode');
+                Route::post('/codigo/confirmar', 'verifyCode');
+                Route::post('/ativar', 'activate');
+            });
+
             Route::get('/carrinho', [CartController::class, 'show']);
             Route::put('/carrinho', [CartController::class, 'update']);
 
@@ -113,6 +126,17 @@ Route::prefix('v1')->group(function (): void {
                     Route::put('/pagamentos', 'update')->middleware(['throttle:sensivel', 'password.confirm']);
                 });
 
+                Route::controller(Admin\UserController::class)->middleware('permissao:usuarios.gerir')->group(function (): void {
+                    Route::get('/usuarios', 'index');
+                    Route::get('/usuarios/{id}/historico', 'history');
+                    Route::middleware('password.confirm')->group(function (): void {
+                        Route::put('/usuarios/{id}', 'suspend');
+                        Route::put('/usuarios/{id}/perfil', 'changeProfile');
+                        Route::post('/alteracoes-de-perfil/{id}/reenviar', 'resend');
+                        Route::post('/alteracoes-de-perfil/{id}/cancelar', 'cancel');
+                    });
+                });
+
                 Route::controller(Admin\StoreController::class)->group(function (): void {
                     Route::middleware('permissao:promocoes.gerir')->group(function (): void {
                         Route::get('/cupons', 'coupons');
@@ -133,8 +157,6 @@ Route::prefix('v1')->group(function (): void {
                         Route::put('/avaliacoes/{id}', 'moderateReview');
                     });
                     Route::get('/clientes', 'customers')->middleware('permissao:clientes.ver');
-                    Route::get('/usuarios', 'users')->middleware('permissao:usuarios.gerir');
-                    Route::put('/usuarios/{id}', 'updateUser')->middleware(['permissao:usuarios.gerir', 'password.confirm']);
                     Route::get('/auditoria', 'audit')->middleware('permissao:auditoria.ver');
                 });
             });

@@ -14,6 +14,16 @@ enum Role: string
     /** Administra o sistema. Só é definido no servidor. */
     case Master = 'master';
 
+    public function label(): string
+    {
+        return match ($this) {
+            self::Proprietario => 'Dono',
+            self::Admin => 'Funcionário (Administrador)',
+            self::Atendimento, self::Estoquista, self::Financeiro, self::Gerente => 'Funcionário ('.ucfirst($this->value).')',
+            default => ucfirst($this->value),
+        };
+    }
+
     /** @return list<string> */
     public function permissions(): array
     {

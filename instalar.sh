@@ -64,7 +64,8 @@ elif [ "$ESQUEMA" != "ok" ]; then
     exit 1
 fi
 "$PHP" artisan migrate --force
-[ -e public/storage ] || "$PHP" artisan storage:link
+# A hospedagem bloqueia symlink() e exec() no PHP, por isso o link das fotos é criado aqui.
+[ -e public/storage ] || ln -s ../storage/app/public public/storage
 "$PHP" artisan config:cache
 "$PHP" artisan route:cache
 

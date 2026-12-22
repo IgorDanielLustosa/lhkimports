@@ -11,6 +11,8 @@ enum Role: string
     case Gerente = 'gerente';
     case Admin = 'admin';
     case Proprietario = 'proprietario';
+    /** Administra o sistema. Só é definido no servidor. */
+    case Master = 'master';
 
     /** @return list<string> */
     public function permissions(): array
@@ -27,7 +29,23 @@ enum Role: string
                 'promocoes.gerir', 'entregas.gerir', 'vitrine.gerir', 'clientes.ver', 'relatorios.ver'],
             self::Admin => $admin,
             // Só o proprietário define a equipe e a conta que recebe os pagamentos.
-            self::Proprietario => [...$admin, 'usuarios.gerir', 'pagamentos.configurar'],
+            self::Proprietario, self::Master => [...$admin, 'usuarios.gerir', 'pagamentos.configurar'],
+        };
+    }
+
+    /**
+     * Perfis que este pode dar, tirar ou suspender. Ninguém mexe no próprio nível nem acima dele.
+     *
+     * @return list<self>
+     */
+    public function manages(): array
+    {
+        $team = [self::Cliente, self::Atendimento, self::Estoquista, self::Financeiro, self::Gerente, self::Admin];
+
+        return match ($this) {
+            self::Master => [...$team, self::Proprietario],
+            self::Proprietario => $team,
+            default => [],
         };
     }
 }

@@ -139,13 +139,13 @@ class StoreController extends Controller
     public function updateUser(Request $request, int $id): JsonResponse
     {
         abort_if($id === $request->user()->id, 403, 'Você não pode alterar a própria conta aqui.');
+        $manages = $request->user()->role->manages();
         $data = $request->validate([
-            // Outro proprietário só pode ser definido no servidor.
-            'role' => ['sometimes', Rule::enum(Role::class)->except(Role::Proprietario)],
+            'role' => ['sometimes', Rule::enum(Role::class)->only($manages)],
             'suspended' => ['sometimes', 'boolean'],
         ]);
         $user = User::findOrFail($id);
-        abort_if($user->role === Role::Proprietario, 403, 'A conta do proprietário não pode ser alterada aqui.');
+        abort_unless(in_array($user->role, $manages, true), 403, 'Você não pode alterar uma conta deste nível.');
 
         if (isset($data['role'])) {
             abort_unless($user->hasVerifiedEmail(), 422, 'A pessoa precisa confirmar o e-mail primeiro.');

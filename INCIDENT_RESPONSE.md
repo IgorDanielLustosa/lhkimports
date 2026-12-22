@@ -10,8 +10,8 @@
 
 | Caso | Ação |
 |---|---|
-| Conta da equipe invadida | O proprietário suspende a conta, o que encerra as sessões. Revise a auditoria. |
-| Conta do proprietário invadida | No servidor, `php artisan usuario:perfil email cliente`. Troque a senha do e-mail e da conta. |
+| Conta da equipe invadida | O dono ou o Master suspende a conta, o que encerra as sessões. Revise a auditoria. |
+| Conta de dono ou Master invadida | No servidor, `php artisan usuario:perfil email cliente`. Troque a senha do e-mail e da conta. |
 | Senha do banco ou do e-mail exposta | Troque no hPanel, atualize o `.env` e execute `bash instalar.sh`. |
 | Chave do Mercado Pago exposta | Gere outra no Mercado Pago, salve em Painel > Pagamentos e confira as vendas do período. |
 | Pagamento divergente ou duplicado | Procure `pagamento.` na auditoria e confira no Mercado Pago antes de reembolsar. |

@@ -11,7 +11,7 @@ O CI executa tudo a cada envio, com a API em MySQL 8.4, e também desfaz e refaz
 ## Verificado manualmente em 22/12/2026, em ambiente local
 
 - Fluxo completo no navegador: busca, compra com cupom, pagamento simulado, preparação, envio, recebimento, avaliação, devolução e reembolso.
-- Painel com os perfis Proprietário e Estoquista, em computador e celular.
+- Painel com os perfis Master, Dono e Estoquista, em computador e celular.
 - 20 compras simultâneas de um produto com 3 unidades: 3 aceitas, estoque final zero, cupom dentro do limite.
 
 ## Ainda não testado

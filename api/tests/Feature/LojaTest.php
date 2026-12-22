@@ -48,13 +48,13 @@ class LojaTest extends TestCase
     {
         $can = fn (Role $role, string $path) => $this->actingAs($this->staff($role))->getJson("/v1/admin/{$path}")->status() === 200;
         $expected = [
-            'pedidos' => ['atendimento', 'estoquista', 'financeiro', 'gerente', 'admin', 'proprietario'],
-            'produtos' => ['estoquista', 'gerente', 'admin', 'proprietario'],
-            'relatorio' => ['financeiro', 'gerente', 'admin', 'proprietario'],
-            'cupons' => ['gerente', 'admin', 'proprietario'],
-            'clientes' => ['atendimento', 'gerente', 'admin', 'proprietario'],
-            'auditoria' => ['admin', 'proprietario'],
-            'usuarios' => ['proprietario'],
+            'pedidos' => ['atendimento', 'estoquista', 'financeiro', 'gerente', 'admin', 'proprietario', 'master'],
+            'produtos' => ['estoquista', 'gerente', 'admin', 'proprietario', 'master'],
+            'relatorio' => ['financeiro', 'gerente', 'admin', 'proprietario', 'master'],
+            'cupons' => ['gerente', 'admin', 'proprietario', 'master'],
+            'clientes' => ['atendimento', 'gerente', 'admin', 'proprietario', 'master'],
+            'auditoria' => ['admin', 'proprietario', 'master'],
+            'usuarios' => ['proprietario', 'master'],
         ];
         foreach ($expected as $path => $roles) {
             $this->assertSame($roles, collect(Role::cases())->filter(fn ($role) => $can($role, $path))->map->value->values()->all(), $path);

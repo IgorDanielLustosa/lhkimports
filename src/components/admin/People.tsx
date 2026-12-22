@@ -1,6 +1,7 @@
 import { PagedList } from "@/components/market/PagedList";
 import { secondaryButton } from "@/components/market/ui";
 import { dateTime, money } from "@/lib/api";
+import type { User } from "@/lib/market";
 import { Failure, SearchList, useCommand } from "./shared";
 
 export function Customers() {
@@ -37,16 +38,23 @@ export function Customers() {
   );
 }
 
-const ROLES: Record<string, string> = {
-  cliente: "Cliente",
-  atendimento: "Atendimento",
-  estoquista: "Estoquista",
-  financeiro: "Financeiro",
-  gerente: "Gerente",
-  admin: "Administrador",
+const ROLES: Record<string, [label: string, can: string]> = {
+  master: ["Master", "acesso total, e o único que escolhe os donos"],
+  proprietario: ["Dono", "acesso total à loja, define os funcionários e os pagamentos"],
+  admin: ["Administrador", "toda a loja, menos equipe e conta de pagamento"],
+  gerente: ["Gerente", "pedidos, produtos, estoque, promoções, entregas, clientes e relatórios"],
+  financeiro: ["Financeiro", "pedidos, reembolsos, custos e relatórios"],
+  estoquista: ["Estoquista", "produtos, estoque e preparo dos pedidos"],
+  atendimento: ["Atendimento", "pedidos, solicitações e clientes"],
+  cliente: ["Cliente", "só compra na loja, sem acesso ao painel"],
 };
+const roleLabel = (role: string) => ROLES[role]?.[0] ?? role;
 
-export function Team({ me }: { me: number }) {
+export function Team({ me }: { me: User }) {
+  // A API confere de novo quem pode mudar o quê.
+  const allowed = Object.keys(ROLES).filter(
+    (role) => role !== "master" && (role !== "proprietario" || me.role === "master"),
+  );
   const command = useCommand();
   const change = (id: number, body: unknown) =>
     command.mutate({ path: `usuarios/${id}`, method: "PUT", body });
@@ -56,6 +64,16 @@ export function Team({ me }: { me: number }) {
         Peça para a pessoa criar uma conta no site e confirmar o e-mail. Depois escolha o perfil
         dela aqui. Para abrir o painel, ela precisa ativar a verificação em duas etapas.
       </p>
+      <details className="mb-6 max-w-2xl text-sm">
+        <summary className="cursor-pointer text-gold">O que cada perfil pode fazer</summary>
+        <ul className="mt-3 space-y-1.5 text-muted-foreground">
+          {Object.entries(ROLES).map(([role, [label, can]]) => (
+            <li key={role}>
+              <strong className="text-foreground">{label}:</strong> {can}.
+            </li>
+          ))}
+        </ul>
+      </details>
       <Failure error={command.error} />
       <SearchList<{
         id: number;
@@ -79,9 +97,9 @@ export function Team({ me }: { me: number }) {
                 {person.suspended_at && " · suspenso"}
               </p>
             </div>
-            {person.id === me || person.role === "proprietario" ? (
+            {person.id === me.id || !allowed.includes(person.role) ? (
               <span className="text-sm text-muted-foreground">
-                {person.id === me ? "Você" : "Proprietário"}
+                {person.id === me.id ? `Você · ${roleLabel(person.role)}` : roleLabel(person.role)}
               </span>
             ) : (
               <div className="flex items-center gap-2">
@@ -91,14 +109,14 @@ export function Team({ me }: { me: number }) {
                   disabled={command.isPending}
                   onChange={(event) =>
                     window.confirm(
-                      `Mudar o perfil de ${person.name} para ${ROLES[event.target.value]}?`,
+                      `Mudar o perfil de ${person.name} para ${roleLabel(event.target.value)}?`,
                     ) && change(person.id, { role: event.target.value })
                   }
                   className="rounded-lg border border-input bg-card px-3 py-2 text-sm"
                 >
-                  {Object.entries(ROLES).map(([role, label]) => (
+                  {allowed.map((role) => (
                     <option key={role} value={role}>
-                      {label}
+                      {roleLabel(role)}
                     </option>
                   ))}
                 </select>

@@ -1,5 +1,11 @@
 # Histórico de mudanças
 
+## 2026-12-22: perfil Master
+
+- Master escolhe donos e funcionários no Painel > Equipe. Dono escolhe só funcionários e não altera outro dono nem o Master.
+- O Master só é definido no servidor: `php artisan usuario:perfil email master`.
+- A tela Equipe explica o que cada perfil pode fazer.
+
 ## 2026-12-22: código por e-mail
 
 - A conta é confirmada com um código de 6 dígitos, no lugar do link. Vale 15 minutos, uma vez, com até 5 tentativas por código e 5 envios por hora.

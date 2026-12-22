@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
             return $user;
         };
         $user('Cliente Demo', 'cliente@example.com');
-        foreach ([Role::Proprietario, Role::Estoquista, Role::Atendimento] as $role) {
+        foreach ([Role::Master, Role::Proprietario, Role::Estoquista, Role::Atendimento] as $role) {
             $user(ucfirst($role->value).' Demo', $role->value.'@example.com', $role);
         }
 

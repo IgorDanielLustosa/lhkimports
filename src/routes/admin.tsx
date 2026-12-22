@@ -102,7 +102,7 @@ function AdminPanel({ user }: { user: User }) {
       id: "equipe",
       label: "Equipe",
       permission: "usuarios.gerir",
-      view: () => <Team me={user.id} />,
+      view: () => <Team me={user} />,
     },
     { id: "auditoria", label: "Auditoria", permission: "auditoria.ver", view: () => <Audit /> },
   ];

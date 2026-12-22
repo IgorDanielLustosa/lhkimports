@@ -194,6 +194,28 @@ class AuthTest extends TestCase
         $this->actingAs($this->staff(Role::Gerente))->getJson('/v1/admin/usuarios')->assertForbidden();
     }
 
+    public function test_master_define_donos_e_dono_define_so_funcionarios(): void
+    {
+        $person = $this->customer();
+        $master = $this->staff(Role::Master);
+        $owner = $this->staff(Role::Proprietario);
+        $set = fn (User $by, User $who, array $data) => $this->actingAs($by)->confirmedPassword()->putJson("/v1/admin/usuarios/{$who->id}", $data);
+
+        $set($owner, $person, ['role' => 'proprietario'])->assertJsonValidationErrors('role');
+        $set($owner, $person, ['role' => 'gerente'])->assertOk();
+        $set($owner, $master, ['role' => 'cliente'])->assertForbidden();
+        $set($owner, $master, ['suspended' => true])->assertForbidden();
+        $set($this->staff(Role::Admin), $person, ['role' => 'cliente'])->assertForbidden();
+
+        $set($master, $person, ['role' => 'proprietario'])->assertOk();
+        $this->assertSame(Role::Proprietario, $person->refresh()->role);
+        $set($owner, $person, ['role' => 'cliente'])->assertForbidden();
+        $set($master, $person, ['role' => 'master'])->assertJsonValidationErrors('role');
+        $set($master, $person, ['role' => 'cliente'])->assertOk();
+        $set($master, $master, ['role' => 'cliente'])->assertForbidden();
+        $this->assertSame([Role::Cliente, Role::Master], [$person->refresh()->role, $master->refresh()->role]);
+    }
+
     public function test_perfil_so_muda_pelo_proprietario_com_senha_confirmada(): void
     {
         $target = $this->customer();

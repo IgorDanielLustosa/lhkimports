@@ -29,6 +29,12 @@ class Cpf
         return $digits;
     }
 
+    /** Permite comparar sem guardar o número. Usa a chave do servidor, porque os CPFs possíveis são poucos. */
+    public static function digest(#[SensitiveParameter] string $digits): string
+    {
+        return hash_hmac('sha256', 'cpf|'.$digits, (string) config('app.key'));
+    }
+
     public static function mask(#[SensitiveParameter] string $digits): string
     {
         return '***.***.*'.substr($digits, 7, 2).'-'.substr($digits, 9);

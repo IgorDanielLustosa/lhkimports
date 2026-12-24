@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Cpf;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 class Coupon extends Model
 {
     public const TYPES = ['percentual', 'valor', 'frete'];
+
+    public const NEEDS_CPF = 'Informe seu CPF para usar o cupom.';
 
     protected function casts(): array
     {
@@ -26,11 +29,25 @@ class Coupon extends Model
         };
     }
 
-    /** Cada cliente usa cada cupom uma única vez. Pedido cancelado devolve o uso. */
-    public function problemFor(User $user, int $itemsCents): ?string
+    /**
+     * Cada cliente e cada CPF usam cada cupom uma única vez. Pedido cancelado devolve o uso.
+     * Ao criar o pedido, $lock enxerga o que outra compra acabou de gravar.
+     */
+    public function problemFor(User $user, int $itemsCents, bool $lock = false): ?string
     {
-        return $this->problem($itemsCents)
-            ?? ($user->orders()->where('coupon_id', $this->id)->where('status', '!=', 'cancelado')->exists() ? 'Você já usou este cupom.' : null);
+        if ($problem = $this->problem($itemsCents)) {
+            return $problem;
+        }
+        $used = fn (string $column, int|string $value) => Order::where($column, $value)->where('coupon_id', $this->id)
+            ->where('status', '!=', 'cancelado')->when($lock, fn ($query) => $query->lockForUpdate())->value('id') !== null;
+
+        return match (true) {
+            $user->isStaff() => 'Cupom é só para contas de cliente.',
+            $used('user_id', $user->id) => 'Você já usou este cupom.',
+            $user->cpf === null => self::NEEDS_CPF,
+            $used('coupon_cpf_hash', Cpf::digest($user->cpf)) => 'Este CPF já usou este cupom.',
+            default => null,
+        };
     }
 
     public function discount(int $itemsCents, int $shippingCents): int

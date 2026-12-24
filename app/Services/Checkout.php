@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\ProductVariant;
 use App\Models\ShippingMethod;
 use App\Models\User;
+use App\Support\Cpf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -62,6 +63,7 @@ class Checkout
             'shipping_options' => $options,
             'shipping_cents' => $shipping,
             'coupon_error' => $couponError,
+            'coupon_needs_cpf' => $couponError === Coupon::NEEDS_CPF,
             'discount_cents' => $discount,
             'total_cents' => $items + ($shipping ?? 0) - $discount,
             'available' => $lines->isNotEmpty() && $lines->every('available'),
@@ -73,7 +75,7 @@ class Checkout
     {
         return DB::transaction(function () use ($user, $addressId, $shippingId, $couponCode, $idempotencyKey, $expectedTotal) {
             // Um fechamento por vez para cada cliente.
-            User::lockForUpdate()->findOrFail($user->id);
+            $user = User::lockForUpdate()->findOrFail($user->id);
 
             if ($existing = $user->orders()->where('idempotency_key', $idempotencyKey)->first()) {
                 return $existing;
@@ -110,7 +112,7 @@ class Checkout
             $discount = 0;
 
             if (filled($couponCode)) {
-                if ($problem = $coupon ? $coupon->problemFor($user, $items) : 'Cupom não encontrado.') {
+                if ($problem = $coupon ? $coupon->problemFor($user, $items, lock: true) : 'Cupom não encontrado.') {
                     $this->fail('cupom', $problem);
                 }
                 $discount = $coupon->discount($items, $shipping);
@@ -131,6 +133,7 @@ class Checkout
                 'status' => 'aguardando_pagamento',
                 'shipping_address' => $address->only($address->getFillable()),
                 'coupon_id' => $coupon?->id,
+                'coupon_cpf_hash' => $coupon ? Cpf::digest($user->cpf) : null,
                 'items_cents' => $items,
                 'discount_cents' => $discount,
                 'shipping_cents' => $shipping,

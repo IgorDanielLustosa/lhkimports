@@ -203,11 +203,11 @@ class LojaTest extends TestCase
         $this->getJson('/v1/catalogo/inicio')->assertJsonPath('data.coupon.code', 'DEZ');
 
         $variant = $this->makeVariant(5000);
-        $order = $this->placeOrder($this->customer(), [$variant->id => 1], 'dez');
+        $order = $this->placeOrder($this->customerWithCpf(), [$variant->id => 1], 'dez');
         $this->getJson('/v1/catalogo/inicio')->assertJsonPath('data.coupon', null);
         $this->assertSame([500, 5500], [$order->discount_cents, $order->total_cents]);
 
-        $second = $this->customer();
+        $second = $this->customerWithCpf('11144477735');
         $second->cartItems()->create(['product_variant_id' => $variant->id, 'quantity' => 1]);
         $body = ['address_id' => $this->makeAddress($second), 'shipping_id' => $this->makeShipping()->id, 'coupon' => 'DEZ',
             'idempotency_key' => (string) Str::uuid(), 'total_cents' => 5500];
@@ -224,7 +224,7 @@ class LojaTest extends TestCase
     {
         $this->actingAs($this->staff(Role::Gerente))->postJson('/v1/admin/cupons', ['code' => 'UMA', 'type' => 'valor', 'value' => 100])->assertCreated();
         $variant = $this->makeVariant();
-        $user = $this->customer();
+        $user = $this->customerWithCpf();
         $order = $this->placeOrder($user, [$variant->id => 1], 'UMA');
         $this->putJson('/v1/carrinho', ['variant_id' => $variant->id, 'quantity' => 1]);
         $this->getJson('/v1/carrinho?cupom=UMA')->assertJsonPath('data.discount_cents', 0)->assertJsonPath('data.coupon_error', 'Você já usou este cupom.');
@@ -237,12 +237,50 @@ class LojaTest extends TestCase
         // Cancelar sem pagar devolve o uso, e outro cliente não é afetado.
         $this->postJson("/v1/pedidos/{$order->id}/cancelar")->assertOk();
         $this->getJson('/v1/carrinho?cupom=UMA')->assertJsonPath('data.discount_cents', 100);
-        $this->placeOrder($this->customer(), [$variant->id => 1], 'UMA');
+        $this->placeOrder($this->customerWithCpf('11144477735'), [$variant->id => 1], 'UMA');
         // Depois de pago, o uso é definitivo.
         $user->cartItems()->delete();
         $this->payOrder($this->placeOrder($user, [$variant->id => 1], 'UMA'));
         $this->putJson('/v1/carrinho', ['variant_id' => $variant->id, 'quantity' => 1]);
         $this->getJson('/v1/carrinho?cupom=UMA')->assertJsonPath('data.coupon_error', 'Você já usou este cupom.');
+    }
+
+    public function test_cupom_exige_cpf_e_vale_uma_vez_por_cpf(): void
+    {
+        Coupon::create(['code' => 'UMA', 'type' => 'valor', 'value' => 100, 'active' => true]);
+        $variant = $this->makeVariant();
+        $first = $this->customer();
+        $body = fn (User $user) => ['address_id' => $this->makeAddress($user), 'shipping_id' => (ShippingMethod::first() ?? $this->makeShipping())->id,
+            'coupon' => 'UMA', 'idempotency_key' => (string) Str::uuid(), 'total_cents' => 5900];
+        $fill = fn (User $user) => $user->cartItems()->create(['product_variant_id' => $variant->id, 'quantity' => 1]);
+
+        // Sem CPF: o carrinho avisa e o pedido com cupom é recusado, mesmo enviado direto.
+        $fill($first);
+        $this->actingAs($first)->getJson('/v1/carrinho?cupom=UMA')->assertJsonPath('data.coupon_needs_cpf', true)->assertJsonPath('data.discount_cents', 0);
+        $this->postJson('/v1/pedidos', $body($first))->assertJsonValidationErrors('cupom');
+        $this->putJson('/v1/conta/dados', ['cpf' => '529.982.247-25'])->assertOk();
+        $this->actingAs($first->refresh())->getJson('/v1/carrinho?cupom=UMA')->assertJsonPath('data.coupon_needs_cpf', false)->assertJsonPath('data.discount_cents', 100);
+        $response = $this->postJson('/v1/pedidos', $body($first))->assertCreated();
+
+        // O pedido não expõe nem guarda o CPF.
+        $order = Order::findOrFail($response->json('data.id'));
+        $this->assertStringNotContainsString($order->coupon_cpf_hash, $this->getJson('/v1/pedidos/'.$order->id)->getContent());
+        $this->assertStringNotContainsString('52998224725', (string) json_encode(DB::table('orders')->first()));
+
+        // Outra conta com o mesmo CPF não usa. Apagar ou trocar o CPF da primeira não libera.
+        $this->putJson('/v1/conta/dados', ['cpf' => null])->assertOk();
+        $second = $this->customerWithCpf();
+        $fill($second);
+        $this->actingAs($second)->getJson('/v1/carrinho?cupom=UMA')->assertJsonPath('data.coupon_error', 'Este CPF já usou este cupom.');
+        $this->postJson('/v1/pedidos', $body($second))->assertJsonValidationErrors('cupom');
+        // Sem cupom, comprar continua sem exigir CPF.
+        $this->placeOrder($this->customer(), [$variant->id => 1]);
+
+        // Cancelar o primeiro pedido libera o CPF.
+        $this->actingAs($first->refresh())->postJson("/v1/pedidos/{$order->id}/cancelar")->assertOk();
+        $this->actingAs($second)->postJson('/v1/pedidos', $body($second))->assertCreated();
+
+        $this->actingAs($this->staff(Role::Gerente))->getJson('/v1/carrinho?cupom=UMA')->assertJsonPath('data.coupon_error', 'Cupom é só para contas de cliente.');
     }
 
     public function test_entrega_respeita_estado_e_frete_gratis(): void

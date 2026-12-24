@@ -19,6 +19,15 @@ trait BuildsShop
         return User::factory()->create()->refresh();
     }
 
+    /** Cliente com CPF, que pode usar cupom. */
+    protected function customerWithCpf(string $cpf = '52998224725'): User
+    {
+        $user = $this->customer();
+        $user->forceFill(['cpf' => $cpf])->save();
+
+        return $user;
+    }
+
     protected function staff(Role $role): User
     {
         $user = $this->customer();

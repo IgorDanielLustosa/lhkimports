@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Hidden(['idempotency_key', 'user_id'])]
+#[Hidden(['idempotency_key', 'user_id', 'coupon_cpf_hash'])]
 class Order extends Model
 {
     use HasUlids;

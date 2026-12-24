@@ -78,7 +78,6 @@ type Coupon = {
   value: number;
   min_items_cents: number;
   max_uses: number | null;
-  max_uses_per_customer: number | null;
   uses: number;
   starts_at: string | null;
   ends_at: string | null;
@@ -136,7 +135,6 @@ function CouponForm({ coupon, close }: { coupon: Coupon | null; close: () => voi
           value: type === "frete" ? null : value,
           min_items_cents: min,
           max_uses: form.get("max_uses") || null,
-          max_uses_per_customer: form.get("max_uses_per_customer") || null,
           starts_at: toIso(form.get("starts_at")),
           ends_at: toIso(form.get("ends_at")),
           active: form.has("active"),
@@ -174,18 +172,12 @@ function CouponForm({ coupon, close }: { coupon: Coupon | null; close: () => voi
           defaultValue={coupon?.min_items_cents ? moneyInput(coupon.min_items_cents) : ""}
         />
         <Field
-          label="Limite de usos"
+          label="Limite total de usos"
+          hint="Cada cliente usa o cupom uma única vez."
           name="max_uses"
           type="number"
           min={1}
           defaultValue={coupon?.max_uses ?? ""}
-        />
-        <Field
-          label="Usos por cliente (vazio = sem limite)"
-          name="max_uses_per_customer"
-          type="number"
-          min={1}
-          defaultValue={coupon?.max_uses_per_customer ?? ""}
         />
         <Check label="Ativo" name="active" defaultChecked={coupon?.active ?? true} />
         <Check

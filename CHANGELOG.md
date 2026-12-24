@@ -1,5 +1,10 @@
 # Histórico de mudanças
 
+## 2026-12-24: cada cliente usa cada cupom uma única vez
+
+- A regra vale para todos os cupons e é conferida no servidor, no carrinho e ao fechar o pedido. Pedido cancelado devolve o uso.
+- O campo de limite por cliente, criado no mesmo dia, saiu do painel. A coluna `max_uses_per_customer` fica no banco sem uso, porque nada é apagado.
+
 ## 2026-12-24: correções de segurança
 
 - Cada cliente pode ter até 3 pedidos esperando pagamento e 6 sem pagamento em 24 horas.

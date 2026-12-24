@@ -38,7 +38,7 @@
 | Arquivos ou componentes alterados | `SecurityHeaders.php`, `src/lib/security-headers.ts`                           |
 | Teste de regressão                | Conferido nos cabeçalhos das respostas                                         |
 | Autorizado por                    | Administrador do sistema                                                       |
-| Ambiente e data de publicação     | Produção, 2026-12-24                                                                  |
+| Ambiente e data de publicação     | Produção, 2026-12-24                                                           |
 | Como desfazer                     | Reverter o commit. Não há mudança no banco.                                    |
 | Resultado do reteste              | Aprovado em ambiente local e publicado                                         |
 | Observações                       | Nenhuma.                                                                       |
@@ -55,27 +55,27 @@
 | Arquivos ou componentes alterados | `.github/workflows/ci.yml`                         |
 | Teste de regressão                | Execução dos testes no GitHub                      |
 | Autorizado por                    | Administrador do sistema                           |
-| Ambiente e data de publicação     | Produção, 2026-12-24                                      |
+| Ambiente e data de publicação     | Produção, 2026-12-24                               |
 | Como desfazer                     | Reverter o commit. Não há mudança no banco.        |
 | Resultado do reteste              | Aprovado em ambiente local e publicado             |
 | Observações                       | Atualizar passa a ser manual.                      |
 
 ### AUD-2026-014: cupom sem limite por cliente
 
-| Campo                             | Conteúdo                                                                            |
-| --------------------------------- | ----------------------------------------------------------------------------------- |
-| Data                              | 2026-12-24                                                                          |
-| Origem                            | Auditoria de segurança                                                              |
-| Gravidade                         | BAIXO                                                                               |
-| Causa real                        | Só havia limite total de usos.                                                      |
-| Correção aplicada                 | Limite opcional por cliente, conferido no servidor. Pedido cancelado devolve o uso. |
-| Arquivos ou componentes alterados | `Coupon.php`, `Checkout.php`, `StoreController.php`, `Store.tsx`, migração 000008   |
-| Teste de regressão                | `LojaTest::test_cupom_pode_ter_limite_por_cliente`                                  |
-| Autorizado por                    | Administrador do sistema                                                            |
-| Ambiente e data de publicação     | Produção, 2026-12-24                                                                       |
-| Como desfazer                     | Reverter o commit e a migração, que só remove a coluna nova.                        |
-| Resultado do reteste              | Aprovado em ambiente local e publicado                                              |
-| Observações                       | Os cupons existentes continuam sem limite.                                          |
+| Campo                             | Conteúdo                                                                                                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Data                              | 2026-12-24                                                                                                                                                                                  |
+| Origem                            | Auditoria de segurança                                                                                                                                                                      |
+| Gravidade                         | BAIXO                                                                                                                                                                                       |
+| Causa real                        | Só havia limite total de usos.                                                                                                                                                              |
+| Correção aplicada                 | Limite opcional por cliente, conferido no servidor. Pedido cancelado devolve o uso.                                                                                                         |
+| Arquivos ou componentes alterados | `Coupon.php`, `Checkout.php`, `StoreController.php`, `Store.tsx`, migração 000008                                                                                                           |
+| Teste de regressão                | `LojaTest::test_cupom_pode_ter_limite_por_cliente`                                                                                                                                          |
+| Autorizado por                    | Administrador do sistema                                                                                                                                                                    |
+| Ambiente e data de publicação     | Produção, 2026-12-24                                                                                                                                                                        |
+| Como desfazer                     | Reverter o commit e a migração, que só remove a coluna nova.                                                                                                                                |
+| Resultado do reteste              | Aprovado em ambiente local e publicado                                                                                                                                                      |
+| Observações                       | No mesmo dia, a pedido do Administrador do sistema, o limite opcional virou regra fixa: um uso por cliente em todos os cupons. O teste atual é `test_cliente_usa_cada_cupom_uma_unica_vez`. |
 
 ### AUD-2026-013: sessão da equipe sem duração máxima
 
@@ -89,7 +89,7 @@
 | Arquivos ou componentes alterados | `LimitStaffSession.php`                                 |
 | Teste de regressão                | `AuthTest::test_equipe_entra_de_novo_a_cada_doze_horas` |
 | Autorizado por                    | Administrador do sistema                                |
-| Ambiente e data de publicação     | Produção, 2026-12-24                                           |
+| Ambiente e data de publicação     | Produção, 2026-12-24                                    |
 | Como desfazer                     | Reverter o commit. Não há mudança no banco.             |
 | Resultado do reteste              | Aprovado em ambiente local e publicado                  |
 | Observações                       | Clientes não mudam.                                     |
@@ -106,7 +106,7 @@
 | Arquivos ou componentes alterados | `.env.example`, `src/lib/server-proxy.ts`                                                      |
 | Teste de regressão                | Teste "apaga os cookies antigos" no site                                                       |
 | Autorizado por                    | Administrador do sistema                                                                       |
-| Ambiente e data de publicação     | Produção, 2026-12-24                                                                                  |
+| Ambiente e data de publicação     | Produção, 2026-12-24                                                                           |
 | Como desfazer                     | Reverter o commit. Não há mudança no banco.                                                    |
 | Resultado do reteste              | Aprovado em ambiente local e publicado                                                         |
 | Observações                       | Todos entram de novo uma vez. Para desfazer, voltar também o `.env`.                           |
@@ -123,7 +123,7 @@
 | Arquivos ou componentes alterados | `src/server.ts`, `src/router.tsx`, `src/lib/security-headers.ts`                          |
 | Teste de regressão                | `security-headers.test.ts` e navegador: script inserido na página não roda                |
 | Autorizado por                    | Administrador do sistema                                                                  |
-| Ambiente e data de publicação     | Produção, 2026-12-24                                                                             |
+| Ambiente e data de publicação     | Produção, 2026-12-24                                                                      |
 | Como desfazer                     | Reverter o commit. Não há mudança no banco.                                               |
 | Resultado do reteste              | Aprovado em ambiente local e publicado                                                    |
 | Observações                       | Estilos embutidos continuam permitidos, porque as telas usam.                             |
@@ -140,7 +140,7 @@
 | Arquivos ou componentes alterados | `AuthController.php`                                                           |
 | Teste de regressão                | `AuthTest::test_estranho_nao_bloqueia_quem_ja_usa_a_conta`                     |
 | Autorizado por                    | Administrador do sistema                                                       |
-| Ambiente e data de publicação     | Produção, 2026-12-24                                                                  |
+| Ambiente e data de publicação     | Produção, 2026-12-24                                                           |
 | Como desfazer                     | Reverter o commit. Não há mudança no banco.                                    |
 | Resultado do reteste              | Aprovado em ambiente local e publicado                                         |
 | Observações                       | Em aparelho novo, a espera de 15 minutos ainda pode acontecer.                 |
@@ -157,7 +157,7 @@
 | Arquivos ou componentes alterados | `AuthController.php`, `VerifyEmail.tsx`, `cadastro.tsx`                                                                           |
 | Teste de regressão                | `AuthTest::test_cadastro_feito_por_outra_pessoa_nao_deixa_a_senha_dela`                                                           |
 | Autorizado por                    | Administrador do sistema                                                                                                          |
-| Ambiente e data de publicação     | Produção, 2026-12-24                                                                                                                     |
+| Ambiente e data de publicação     | Produção, 2026-12-24                                                                                                              |
 | Como desfazer                     | Reverter o commit. Não há mudança no banco.                                                                                       |
 | Resultado do reteste              | Aprovado em ambiente local e publicado                                                                                            |
 | Observações                       | Nenhuma.                                                                                                                          |
@@ -174,7 +174,7 @@
 | Arquivos ou componentes alterados | `PaymentSettingsController.php`, `routes/api.php`, `PaymentSettings.tsx`                                     |
 | Teste de regressão                | `MercadoPagoTest::test_so_o_proprietario_cadastra_as_chaves_e_elas_nao_voltam_para_a_tela`                   |
 | Autorizado por                    | Administrador do sistema                                                                                     |
-| Ambiente e data de publicação     | Produção, 2026-12-24                                                                                                |
+| Ambiente e data de publicação     | Produção, 2026-12-24                                                                                         |
 | Como desfazer                     | Reverter o commit. Não há mudança no banco.                                                                  |
 | Resultado do reteste              | Aprovado em ambiente local e publicado                                                                       |
 | Observações                       | Nenhuma.                                                                                                     |
@@ -191,7 +191,7 @@
 | Arquivos ou componentes alterados | `Payments.php`, `ExpirarPedidos.php`, `MercadoPagoGateway.php`                                                                              |
 | Teste de regressão                | `MercadoPagoTest::test_pagamento_sem_aviso_e_encontrado_antes_de_cancelar` e `test_sem_resposta_do_provedor_o_cancelamento_espera_uma_hora` |
 | Autorizado por                    | Administrador do sistema                                                                                                                    |
-| Ambiente e data de publicação     | Produção, 2026-12-24                                                                                                                               |
+| Ambiente e data de publicação     | Produção, 2026-12-24                                                                                                                        |
 | Como desfazer                     | Reverter o commit. Não há mudança no banco.                                                                                                 |
 | Resultado do reteste              | Aprovado em ambiente local e publicado                                                                                                      |
 | Observações                       | Falta conferir com uma compra real, quando as chaves estiverem cadastradas.                                                                 |
@@ -210,7 +210,7 @@
 | Funcionalidades relacionadas verificadas | Cadastro, código por e-mail, recuperação de senha e login                                                                                                                                                 |
 | Teste de regressão                       | `AuthTest::test_cadastro_nao_serve_para_disparar_emails` e `test_recuperacao_de_senha_tem_limite_por_conta`: falhavam antes e passam depois                                                               |
 | Autorizado por                           | Administrador do sistema                                                                                                                                                                                  |
-| Ambiente e data de publicação            | Produção, 2026-12-24                                                                                                                                                                                             |
+| Ambiente e data de publicação            | Produção, 2026-12-24                                                                                                                                                                                      |
 | Como desfazer                            | Reverter o commit. Não há mudança no banco.                                                                                                                                                               |
 | Resultado do reteste                     | Aprovado em ambiente local e publicado                                                                                                                                                                    |
 | Documentação atualizada                  | `CHANGELOG.md`                                                                                                                                                                                            |
@@ -230,7 +230,7 @@
 | Funcionalidades relacionadas verificadas | Compra, cancelamento, vencimento, clique duplo e cupom                                                                                                                    |
 | Teste de regressão                       | `LojaTest::test_cliente_nao_prende_o_estoque_com_pedidos_sem_pagar`: falhava antes e passa depois                                                                         |
 | Autorizado por                           | Administrador do sistema                                                                                                                                                  |
-| Ambiente e data de publicação            | Produção, 2026-12-24                                                                                                                                                             |
+| Ambiente e data de publicação            | Produção, 2026-12-24                                                                                                                                                      |
 | Como desfazer                            | Reverter o commit. Não há mudança no banco.                                                                                                                               |
 | Resultado do reteste                     | Aprovado em ambiente local e publicado                                                                                                                                    |
 | Documentação atualizada                  | `CHANGELOG.md`                                                                                                                                                            |

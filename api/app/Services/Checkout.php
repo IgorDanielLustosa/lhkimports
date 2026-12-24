@@ -17,6 +17,11 @@ class Checkout
 {
     public const MINUTES_TO_PAY = 60;
 
+    /** Pedido sem pagamento prende o estoque: sem estes limites, uma conta só deixaria a loja sem nada para vender. */
+    private const MAX_OPEN = 3;
+
+    private const MAX_UNPAID_PER_DAY = 6;
+
     public function __construct(private Inventory $inventory) {}
 
     /** Resumo do carrinho com preços, cupom e entrega atuais do banco. */
@@ -73,6 +78,8 @@ class Checkout
             if ($existing = $user->orders()->where('idempotency_key', $idempotencyKey)->first()) {
                 return $existing;
             }
+
+            $this->limitUnpaid($user);
 
             /** @var Address $address */
             $address = $user->addresses()->findOrFail($addressId);
@@ -151,6 +158,16 @@ class Checkout
 
             return $order;
         }, attempts: 3);
+    }
+
+    private function limitUnpaid(User $user): void
+    {
+        if ($user->orders()->where('status', 'aguardando_pagamento')->count() >= self::MAX_OPEN) {
+            $this->fail('pedidos', 'Você já tem '.self::MAX_OPEN.' pedidos esperando pagamento. Pague ou cancele um deles antes de fazer outro.');
+        }
+        if ($user->orders()->whereNull('paid_at')->where('created_at', '>', now()->subDay())->count() >= self::MAX_UNPAID_PER_DAY) {
+            $this->fail('pedidos', 'Você fez muitos pedidos sem pagar hoje. Tente de novo amanhã ou fale com o atendimento.');
+        }
     }
 
     private function sellable(ProductVariant $variant): bool

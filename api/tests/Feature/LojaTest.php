@@ -286,6 +286,44 @@ class LojaTest extends TestCase
         $this->assertSame('reembolso_pendente', $order->payment->status);
     }
 
+    public function test_cliente_nao_prende_o_estoque_com_pedidos_sem_pagar(): void
+    {
+        $variant = $this->makeVariant(stock: 50);
+        $user = $this->customer();
+        $address = $this->makeAddress($user);
+        $shipping = $this->makeShipping()->id;
+        $buy = function () use ($user, $variant, $address, $shipping) {
+            $total = $this->actingAs($user)->putJson('/v1/carrinho', ['variant_id' => $variant->id, 'quantity' => 1])->json('data.total_cents');
+
+            return $this->postJson('/v1/pedidos', ['address_id' => $address, 'shipping_id' => $shipping,
+                'idempotency_key' => (string) Str::uuid(), 'total_cents' => $total + 1000]);
+        };
+
+        // Três pedidos abertos por vez.
+        foreach (range(1, 3) as $n) {
+            $buy()->assertCreated();
+        }
+        $buy()->assertJsonValidationErrors('pedidos');
+        $this->assertSame(47, $variant->refresh()->stock);
+
+        // Cancelar e refazer também tem limite: seis pedidos sem pagamento por dia.
+        foreach (range(1, 3) as $n) {
+            $user->orders()->where('status', 'aguardando_pagamento')->get()->each(fn ($order) => $this->postJson("/v1/pedidos/{$order->id}/cancelar")->assertOk());
+            $buy()->assertCreated();
+        }
+        $user->orders()->where('status', 'aguardando_pagamento')->get()->each(fn ($order) => $this->postJson("/v1/pedidos/{$order->id}/cancelar")->assertOk());
+        $buy()->assertJsonValidationErrors('pedidos');
+        $this->assertSame(50, $variant->refresh()->stock);
+
+        // Quem pagou não é contado, e no dia seguinte a conta volta ao normal.
+        $user->orders()->update(['paid_at' => now()]);
+        $buy()->assertCreated();
+        $user->orders()->update(['paid_at' => null]);
+        $this->travel(25)->hours();
+        $this->artisan('pedidos:expirar');
+        $buy()->assertCreated();
+    }
+
     public function test_solicitacao_e_reembolso(): void
     {
         $variant = $this->makeVariant(stock: 5);

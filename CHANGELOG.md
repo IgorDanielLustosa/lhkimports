@@ -1,5 +1,9 @@
 # Histórico de mudanças
 
+## 2026-12-24: correções de segurança (ainda não publicado)
+
+- Cada cliente pode ter até 3 pedidos esperando pagamento e 6 sem pagamento em 24 horas.
+
 ## 2026-12-22: e-mails com a logo e o nome
 
 - Todos os e-mails têm a logo no topo, nas cores da loja, e chamam a pessoa pelo primeiro nome.

@@ -36,10 +36,13 @@ class AuthController extends Controller
             'cpf' => ['nullable', 'string', new ValidCpf],
         ]);
         $data['email'] = Str::lower($data['email']);
+        // Cada cadastro envia um e-mail: sem limite, serviria para encher caixas alheias e esgotar a cota da loja.
+        abort_unless(RateLimiter::attempt('cadastro:'.$request->ip(), 20, fn () => true, 3600), 429, 'Muitos cadastros seguidos. Tente de novo em uma hora.');
 
         if ($existing = User::where('email', $data['email'])->first()) {
             Hash::make($data['password']);
-            $existing->notify(new Aviso('Você já tem uma conta', 'Alguém tentou criar uma conta com este e-mail. Se foi você, entre normalmente ou use "Esqueci minha senha".'));
+            RateLimiter::attempt('cadastro-aviso:'.$existing->id, 3, fn () => $existing->notify(new Aviso('Você já tem uma conta',
+                'Alguém tentou criar uma conta com este e-mail. Se foi você, entre normalmente ou use "Esqueci minha senha".')), 86400);
         } else {
             $user = new User($request->only('name', 'password') + ['email' => $data['email']]);
             $user->forceFill([
@@ -149,7 +152,10 @@ class AuthController extends Controller
     {
         $data = $request->validate(['email' => ['required', 'string', 'email', 'max:190']]);
         $email = Str::lower($data['email']);
-        if (Password::sendResetLink(['email' => $email]) === Password::RESET_LINK_SENT) {
+        $key = 'senha-link:'.hash('sha256', $email);
+        // A resposta é a mesma quando passa do limite, para não revelar nada.
+        if (! RateLimiter::tooManyAttempts($key, 5) && Password::sendResetLink(['email' => $email]) === Password::RESET_LINK_SENT) {
+            RateLimiter::hit($key, 3600);
             Audit::log('senha.recuperacao', User::where('email', $email)->first(), result: 'pendente');
         }
 

@@ -119,7 +119,7 @@ export function Reports() {
             {report.items_without_cost > 0 &&
               ` ${report.items_without_cost} unidades vendidas estavam sem custo cadastrado, então a margem real é menor.`}
           </p>
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <Ranking title="Produtos mais vendidos" rows={report.top_products} />
             <Ranking title="Vendas por categoria" rows={report.categories} />
           </div>

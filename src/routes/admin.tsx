@@ -143,7 +143,7 @@ function AdminPanel({ user }: { user: User }) {
           </option>
         ))}
       </Select>
-      <div className="grid items-start gap-10 lg:grid-cols-[190px_1fr]">
+      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[190px_1fr]">
         <nav aria-label="Áreas do painel" className="sticky top-24 hidden lg:block">
           <ul className="space-y-1">
             {allowed.map((tab) => (

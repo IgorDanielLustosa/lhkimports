@@ -28,7 +28,7 @@ export function ContactData() {
   if (!data) return <p className="text-sm text-muted-foreground">Carregando…</p>;
   const contact = data.data;
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
       <Panel title="Meus dados">
         <form
           key={`${contact.phone}${contact.cpf}`}

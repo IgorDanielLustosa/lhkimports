@@ -41,13 +41,13 @@ function CartView() {
   const round =
     "inline-flex h-10 w-10 items-center justify-center rounded-full border border-border transition-colors hover:border-gold/60 disabled:opacity-40";
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_340px]">
       <div className="space-y-5">
         {update.error && <Notice tone="error">{update.error.message}</Notice>}
         <Panel>
           <ul className="divide-y divide-border">
             {cart.items.map((item) => (
-              <li key={item.id} className="flex gap-4 py-4 first:pt-0">
+              <li key={item.id} className="flex flex-wrap gap-4 py-4 first:pt-0 sm:flex-nowrap">
                 <Thumb src={item.image} className="h-20 w-20 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <Link
@@ -65,7 +65,7 @@ function CartView() {
                         : "Indisponível. Remova para continuar."}
                     </p>
                   )}
-                  <div className="mt-3 flex items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       aria-label={`Diminuir ${item.product}`}
@@ -106,7 +106,7 @@ function CartView() {
                     </button>
                   </div>
                 </div>
-                <span className="text-sm whitespace-nowrap text-foreground">
+                <span className="w-full text-right text-sm whitespace-nowrap text-foreground sm:w-auto">
                   {money(item.price_cents * item.quantity)}
                 </span>
               </li>

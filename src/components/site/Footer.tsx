@@ -15,7 +15,7 @@ const links = [
 export function Footer() {
   return (
     <footer className="on-dark">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 py-12 sm:px-8 lg:grid-cols-4">
+      <div className="mx-auto grid grid-cols-1 max-w-7xl gap-12 px-5 py-12 sm:px-8 lg:grid-cols-4">
         <div className="lg:col-span-2">
           <Logo />
           <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground">

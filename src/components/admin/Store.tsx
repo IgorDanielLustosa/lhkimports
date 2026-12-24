@@ -142,7 +142,7 @@ function CouponForm({ coupon, close }: { coupon: Coupon | null; close: () => voi
         };
       }}
     >
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <Field label="Código" name="code" defaultValue={coupon?.code} required maxLength={30} />
         <Select label="Tipo" value={type} onChange={(event) => setType(event.target.value)}>
           <option value="percentual">Porcentagem</option>
@@ -246,7 +246,7 @@ export function Shipping() {
               };
             }}
           >
-            <div className="grid gap-5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
               <Field label="Nome" name="name" defaultValue={method?.name} required maxLength={60} />
               <Field
                 label="Preço (R$)"

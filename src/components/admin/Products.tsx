@@ -92,7 +92,7 @@ export function Groups() {
   return (
     <>
       <Failure error={command.error} />
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
         <Panel title="Categorias">
           <ul className="mb-5 divide-y divide-border text-sm">
             {main.map((category) => (
@@ -153,7 +153,7 @@ const REASONS: Record<string, string> = {
 
 export function Stock() {
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
       <section>
         <h2 className="mb-4 text-lg font-semibold text-foreground">No mínimo ou abaixo</h2>
         <PagedList<{

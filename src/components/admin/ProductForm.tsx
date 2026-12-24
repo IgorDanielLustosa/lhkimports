@@ -218,7 +218,10 @@ function Editor({
           minLength={10}
           rows={6}
         />
-        <div key={groups ? "pronto" : "carregando"} className="grid gap-5 sm:grid-cols-3">
+        <div
+          key={groups ? "pronto" : "carregando"}
+          className="grid grid-cols-1 gap-5 sm:grid-cols-3"
+        >
           <Select
             label="Categoria"
             name="category_id"

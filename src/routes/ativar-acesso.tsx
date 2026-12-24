@@ -106,7 +106,7 @@ function Steps({ current }: { current: number }) {
 
 function Change({ from, to }: { from: string; to: string }) {
   return (
-    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+    <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
       <div className="rounded-xl border border-border p-4">
         <dt className="text-muted-foreground">Perfil atual</dt>
         <dd className="mt-1 text-foreground">{from}</dd>

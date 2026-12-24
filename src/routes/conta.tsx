@@ -194,7 +194,7 @@ function Security({ user }: { user: User }) {
   const endSessions = useAction(() => api("/conta/sessoes", { method: "DELETE" }));
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
       {/* Cliente confirma só o e-mail; as duas etapas são da equipe. */}
       {(user.permissions.length > 0 || user.mfa) && <Mfa active={user.mfa} />}
       <Panel title="Trocar senha">

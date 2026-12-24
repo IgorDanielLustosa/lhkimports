@@ -114,7 +114,7 @@ function Produto() {
           {product.category.name}
         </Link>
       </nav>
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-14">
         <div>
           {product.images[image] ? (
             <img
@@ -238,7 +238,7 @@ function Produto() {
       {product.reviews.length > 0 && (
         <section className="mt-16">
           <h2 className="mb-6 font-display text-3xl text-foreground">Avaliações</h2>
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {product.reviews.map((review) => (
               <li key={review.id} className="surface-panel rounded-2xl p-5 text-sm">
                 <Stars value={review.rating} />

@@ -65,7 +65,7 @@ function OrderView({ id }: { id: string }) {
         </div>
       )}
       <Progress status={order.status} />
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-5">
           <Panel title="Produtos">
             <ul className="space-y-3 text-sm">

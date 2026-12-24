@@ -114,7 +114,7 @@ export function Addresses({
       )}
       {showForm && (
         <form
-          className="grid gap-4 sm:grid-cols-6"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-6"
           onSubmit={(event) => {
             event.preventDefault();
             create.mutate(Object.fromEntries(new FormData(event.currentTarget)));

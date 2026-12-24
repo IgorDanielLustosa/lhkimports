@@ -76,7 +76,7 @@ export function Orders({ canOperate, canRefund }: { canOperate: boolean; canRefu
                   <Status value={order.status} />
                 </div>
               </div>
-              <div className="grid gap-4 text-sm sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                 <ul className="space-y-1 text-muted-foreground">
                   {order.items.map((item) => (
                     <li key={item.id}>

@@ -3,6 +3,7 @@
 ## 2026-12-24: a tela não fica mais ampliada no iPhone
 
 - Em telas de toque, a letra dos campos passa a ter 16px. Com menos que isso, o iPhone amplia a página ao tocar no campo e ela continua cortada nas telas seguintes.
+- O carrinho com produtos cabe na tela de qualquer celular. Antes, o preço empurrava a página para o lado.
 
 ## 2026-12-24: cada cliente usa cada cupom uma única vez
 

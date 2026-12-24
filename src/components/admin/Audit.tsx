@@ -176,7 +176,7 @@ export function Audit({ canExport }: { canExport: boolean }) {
           apply();
         }}
       >
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
           <Field
             label="Buscar"
             name="busca"
@@ -203,7 +203,7 @@ export function Audit({ canExport }: { canExport: boolean }) {
         </div>
         <details className="rounded-xl border border-border px-4 py-3">
           <summary className="cursor-pointer text-sm text-foreground">Mais filtros</summary>
-          <div className="mt-4 grid gap-4 pb-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-4 grid grid-cols-1 gap-4 pb-2 sm:grid-cols-2 lg:grid-cols-3">
             <Field label="Responsável" name="responsavel" maxLength={120} />
             <Field label="E-mail do responsável" name="email" maxLength={190} />
             <Select label="Perfil" name="perfil">
@@ -586,7 +586,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Facts({ items }: { items: [string, ReactNode][] }) {
   return (
-    <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
       {items
         .filter(
           ([, value]) => value !== null && value !== undefined && value !== "" && value !== false,

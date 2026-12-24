@@ -97,7 +97,7 @@ function Loja() {
 
   return (
     <Shell banner={isHome && <Banners />}>
-      <div id="produtos" className="grid gap-x-8 lg:grid-cols-[14rem_1fr]">
+      <div id="produtos" className="grid grid-cols-1 gap-x-8 lg:grid-cols-[14rem_1fr]">
         <aside aria-label="Filtros">
           <button
             type="button"

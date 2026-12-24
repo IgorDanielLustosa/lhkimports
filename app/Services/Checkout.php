@@ -53,7 +53,7 @@ class Checkout
         $shipping = $options->firstWhere('id', $shippingId)['price_cents'] ?? null;
 
         $coupon = $this->findCoupon($couponCode);
-        $couponError = filled($couponCode) ? ($coupon ? $coupon->problem($items) : 'Cupom não encontrado.') : null;
+        $couponError = filled($couponCode) ? ($coupon ? $coupon->problemFor($user, $items) : 'Cupom não encontrado.') : null;
         $discount = $coupon && ! $couponError ? $coupon->discount($items, $shipping ?? 0) : 0;
 
         return [
@@ -110,7 +110,7 @@ class Checkout
             $discount = 0;
 
             if (filled($couponCode)) {
-                if ($problem = $coupon ? $coupon->problem($items) : 'Cupom não encontrado.') {
+                if ($problem = $coupon ? $coupon->problemFor($user, $items) : 'Cupom não encontrado.') {
                     $this->fail('cupom', $problem);
                 }
                 $discount = $coupon->discount($items, $shipping);

@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['code', 'type', 'value', 'min_items_cents', 'max_uses', 'starts_at', 'ends_at', 'active', 'announced'])]
+#[Fillable(['code', 'type', 'value', 'min_items_cents', 'max_uses', 'max_uses_per_customer', 'starts_at', 'ends_at', 'active', 'announced'])]
 class Coupon extends Model
 {
     public const TYPES = ['percentual', 'valor', 'frete'];
@@ -24,6 +24,14 @@ class Coupon extends Model
             $itemsCents < $this->min_items_cents => 'O valor dos produtos é menor que o mínimo deste cupom.',
             default => null,
         };
+    }
+
+    /** Pedido cancelado devolve o uso. */
+    public function problemFor(User $user, int $itemsCents): ?string
+    {
+        return $this->problem($itemsCents) ?? ($this->max_uses_per_customer !== null
+            && $user->orders()->where('coupon_id', $this->id)->where('status', '!=', 'cancelado')->count() >= $this->max_uses_per_customer
+                ? 'Você já usou este cupom o máximo de vezes.' : null);
     }
 
     public function discount(int $itemsCents, int $shippingCents): int

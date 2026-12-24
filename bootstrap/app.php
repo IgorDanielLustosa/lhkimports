@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureActive;
 use App\Http\Middleware\EnsurePermission;
+use App\Http\Middleware\LimitStaffSession;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\VisitorIp;
 use App\Services\Audit;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->throttleApi();
         $middleware->alias([
             'ativo' => EnsureActive::class,
+            'sessao' => LimitStaffSession::class,
             'permissao' => EnsurePermission::class,
         ]);
         // Não há página de login na API: visitantes recebem 401.

@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\AuditLog;
 use App\Models\Order;
 use App\Models\PaymentEvent;
+use App\Notifications\Aviso;
 use App\Payments\PaymentGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +23,10 @@ class MercadoPagoTest extends TestCase
 
     private array $remote = [];
 
+    private array $search = [];
+
+    private int $searchStatus = 200;
+
     private array $account = ['status' => 200, 'body' => []];
 
     protected function setUp(): void
@@ -33,6 +39,7 @@ class MercadoPagoTest extends TestCase
         Http::fake([
             '*/checkout/preferences' => Http::response(['id' => 'pref', 'init_point' => 'https://www.mercadopago.com.br/pagar']),
             '*/users/me' => fn () => Http::response($this->account['body'], $this->account['status']),
+            '*/v1/payments/search*' => fn () => Http::response(['results' => $this->search], $this->searchStatus),
             '*/v1/payments/*' => fn () => Http::response($this->remote),
         ]);
     }
@@ -66,6 +73,44 @@ class MercadoPagoTest extends TestCase
         $this->assertSame(1, $order->histories()->where('status', 'pago')->count());
     }
 
+    public function test_pagamento_sem_aviso_e_encontrado_antes_de_cancelar(): void
+    {
+        $order = $this->order();
+        // Um pagamento de outro pedido na resposta é ignorado.
+        $this->search = [['id' => 777, 'external_reference' => 'outro'], ['id' => 555, 'external_reference' => $order->id]];
+        $this->travel(61)->minutes();
+        $this->artisan('pedidos:expirar');
+        $this->assertSame('pago', $order->refresh()->status);
+        Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/777'));
+
+        // A auditoria diz a verdade: não houve aviso assinado.
+        $log = AuditLog::where('action', 'pagamento.aprovado')->sole();
+        $this->assertSame('processamento', $log->actor_type);
+        $this->assertArrayNotHasKey('webhook_assinatura', $log->details);
+        // O aviso atrasado não confirma de novo.
+        $this->webhook()->assertOk();
+        $this->assertSame(1, $order->histories()->where('status', 'pago')->count());
+    }
+
+    public function test_sem_resposta_do_provedor_o_cancelamento_espera_uma_hora(): void
+    {
+        $order = $this->order();
+        $this->searchStatus = 500;
+        $this->travel(61)->minutes();
+        $this->artisan('pedidos:expirar');
+        $this->assertSame('aguardando_pagamento', $order->refresh()->status);
+        $this->travel(61)->minutes();
+        $this->artisan('pedidos:expirar');
+        $this->assertSame('cancelado', $order->refresh()->status);
+
+        // Sem pagamento, cancela no prazo.
+        $this->searchStatus = 200;
+        $other = $this->order();
+        $this->travel(61)->minutes();
+        $this->artisan('pedidos:expirar');
+        $this->assertSame('cancelado', $other->refresh()->status);
+    }
+
     public function test_sem_credenciais_nao_cria_pedido_nem_aceita_aviso(): void
     {
         $variant = $this->makeVariant();
@@ -85,29 +130,38 @@ class MercadoPagoTest extends TestCase
     {
         $this->withHeader('Origin', 'http://localhost');
         $token = 'APP_USR-'.str_repeat('1', 40).'WXYZ';
-        $keys = ['token' => $token, 'webhook_secret' => str_repeat('b', 32)];
+        $keys = ['token' => $token, 'webhook_secret' => str_repeat('b', 32), 'code' => 'CODIGO-0'];
         foreach ([Role::Admin, Role::Financeiro, Role::Gerente] as $role) {
             $this->actingAs($this->staff($role))->confirmedPassword()->putJson('/v1/admin/pagamentos', $keys)->assertForbidden();
             $this->getJson('/v1/admin/pagamentos')->assertForbidden();
         }
 
         $this->app['session']->flush();
-        $this->actingAs($this->staff(Role::Proprietario))->putJson('/v1/admin/pagamentos', $keys)->assertStatus(423);
+        $owner = $this->staff(Role::Proprietario);
+        $owner->forceFill(['mfa_recovery_codes' => array_map(fn ($n) => hash('sha256', "CODIGO-{$n}"), range(1, 5))])->save();
+        $this->actingAs($owner)->putJson('/v1/admin/pagamentos', $keys)->assertStatus(423);
+        // Senha digitada há mais de 15 minutos não vale aqui.
+        $this->withSession(['auth.password_confirmed_at' => now()->subMinutes(16)->unix()])->putJson('/v1/admin/pagamentos', $keys)->assertStatus(423);
         $this->confirmedPassword()->putJson('/v1/admin/pagamentos', ['token' => 'qualquer'] + $keys)->assertJsonValidationErrors('token');
+        $this->putJson('/v1/admin/pagamentos', ['code' => ''] + $keys)->assertJsonValidationErrors('code');
+        $this->putJson('/v1/admin/pagamentos', $keys)->assertJsonValidationErrors('code');
         $this->account = ['status' => 401, 'body' => []];
-        $this->putJson('/v1/admin/pagamentos', $keys)->assertJsonValidationErrors('token');
+        $this->putJson('/v1/admin/pagamentos', ['code' => 'CODIGO-1'] + $keys)->assertJsonValidationErrors('token');
+        Notification::assertNothingSent();
         $this->assertDatabaseCount('settings', 0);
 
         $this->account = ['status' => 200, 'body' => ['site_id' => 'MLB', 'tags' => ['test_user']]];
-        $response = $this->putJson('/v1/admin/pagamentos', $keys)->assertOk()
+        $response = $this->putJson('/v1/admin/pagamentos', ['code' => 'CODIGO-2'] + $keys)->assertOk()
             ->assertJsonPath('data.configured', true)->assertJsonPath('data.test', true)->assertJsonPath('data.token_end', 'WXYZ');
+        Notification::assertSentTo($owner, Aviso::class, fn (Aviso $mail) => str_contains($mail->subject, 'Mercado Pago') && ! str_contains($mail->text, 'WXYZ'));
         $this->assertStringNotContainsString($token, $response->getContent().$this->getJson('/v1/admin/pagamentos')->getContent());
         // No banco e na auditoria as chaves também não aparecem.
         $this->assertStringNotContainsString($token, DB::table('settings')->value('value'));
         $this->assertStringNotContainsString($token, (string) json_encode(DB::table('audit_logs')->get()));
 
         // Campo vazio mantém a chave guardada; a nova assinatura passa a valer nos avisos.
-        $this->putJson('/v1/admin/pagamentos', ['token' => '', 'webhook_secret' => str_repeat('c', 32)])->assertJsonPath('data.token_end', 'WXYZ');
+        $this->travel(61)->seconds();
+        $this->putJson('/v1/admin/pagamentos', ['token' => '', 'webhook_secret' => str_repeat('c', 32), 'code' => 'CODIGO-3'])->assertJsonPath('data.token_end', 'WXYZ');
         $this->order();
         $this->app->forgetInstance(PaymentGateway::class);
         $this->webhook()->assertUnauthorized();

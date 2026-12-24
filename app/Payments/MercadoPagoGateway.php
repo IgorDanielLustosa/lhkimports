@@ -71,6 +71,15 @@ class MercadoPagoGateway implements PaymentGateway
         );
     }
 
+    public function paymentsOf(Order $order): array
+    {
+        $found = $this->http()->get('/v1/payments/search', ['external_reference' => $order->id, 'sort' => 'date_created', 'criteria' => 'desc'])
+            ->throw()->json('results');
+
+        return array_values(array_map(fn (array $payment) => (string) $payment['id'],
+            array_filter((array) $found, fn ($payment) => ($payment['external_reference'] ?? null) === $order->id)));
+    }
+
     public function refund(string $paymentId, int $amountCents, bool $total, string $idempotencyKey): ProviderRefund
     {
         $refund = $this->http()

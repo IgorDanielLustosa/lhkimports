@@ -11,10 +11,13 @@ use App\Payments\GatewayError;
 use App\Payments\PaymentGateway;
 use App\Payments\ProviderPayment;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 class Payments
 {
+    private const LOOKUP = 'consulta-';
+
     public function __construct(private PaymentGateway $gateway, private OrderFlow $flow, private Refunds $refunds) {}
 
     /** Cria a cobrança uma única vez por pedido e devolve o endereço de pagamento. */
@@ -55,9 +58,22 @@ class Payments
         }
     }
 
+    /** Procura no provedor um pagamento cujo aviso não chegou. Usado antes de cancelar por falta de pagamento. */
+    public function recover(Order $order): void
+    {
+        if ($order->payment?->checkout_id === null) {
+            return;
+        }
+        foreach ($this->gateway->paymentsOf($order) as $paymentId) {
+            // Um registro por consulta: a situação pode ter mudado desde a anterior.
+            $this->process(PaymentEvent::create(['provider' => $this->gateway->name(), 'provider_payment_id' => $paymentId,
+                'event_id' => self::LOOKUP.Str::ulid()]));
+        }
+    }
+
     public function process(PaymentEvent $event, bool $willRetry = false): void
     {
-        Audit::automatic('webhook', function () use ($event, $willRetry) {
+        Audit::automatic(self::isLookup($event->event_id) ? 'processamento' : 'webhook', function () use ($event, $willRetry) {
             try {
                 // O aviso traz só um identificador; valor e situação vêm da consulta ao provedor.
                 $remote = $this->gateway->find($event->provider_payment_id);
@@ -91,7 +107,7 @@ class Payments
 
         if ($payment->provider_payment_id === $remote->id) {
             $payment->forceFill(['provider_status' => $remote->rawStatus, 'provider_detail' => $remote->detail, 'method' => $remote->method ?? $payment->method])->save();
-            $this->refunds->sync($order, $payment, $remote, 'webhook', $eventId);
+            $this->refunds->sync($order, $payment, $remote, self::isLookup($eventId) ? 'consulta' : 'webhook', self::isLookup($eventId) ? null : $eventId);
 
             return $payment->status === 'reembolsado' ? 'reembolsado' : 'ja_confirmado';
         }
@@ -101,7 +117,8 @@ class Payments
         }
 
         $log = fn (string $action, string $result, array $details = [], array $before = [], array $after = []) => $this->audit($action, $order, $payment, $result,
-            ['webhook_evento' => $eventId, 'webhook_assinatura' => 'válida', 'retorno' => ['situacao' => $remote->rawStatus, 'detalhe' => $remote->detail]] + $details,
+            (self::isLookup($eventId) ? ['origem' => 'consulta ao gateway, sem aviso recebido'] : ['webhook_evento' => $eventId, 'webhook_assinatura' => 'válida'])
+            + ['retorno' => ['situacao' => $remote->rawStatus, 'detalhe' => $remote->detail]] + $details,
             $before, $after, $remote->id, $remote->method, $remote->status);
 
         if ($remote->status !== 'aprovado') {
@@ -144,6 +161,11 @@ class Payments
         $this->flow->markPaid($order);
 
         return 'aprovado';
+    }
+
+    private static function isLookup(string $eventId): bool
+    {
+        return str_starts_with($eventId, self::LOOKUP);
     }
 
     private function audit(string $action, Order $order, Payment $payment, string $result, array $details = [], array $before = [], array $after = [],

@@ -1,6 +1,6 @@
 # Histórico de mudanças
 
-## 2026-12-24: correções de segurança (ainda não publicado)
+## 2026-12-24: correções de segurança
 
 - Cada cliente pode ter até 3 pedidos esperando pagamento e 6 sem pagamento em 24 horas.
 - O cadastro e a recuperação de senha têm limite de e-mails por pessoa e por endereço de internet.

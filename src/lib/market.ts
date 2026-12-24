@@ -102,6 +102,7 @@ export type Cart = {
   shipping_options: { id: number; name: string; days: number; price_cents: number }[];
   shipping_cents: number | null;
   coupon_error: string | null;
+  coupon_needs_cpf: boolean;
   discount_cents: number;
   total_cents: number;
   available: boolean;

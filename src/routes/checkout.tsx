@@ -1,9 +1,17 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Addresses } from "@/components/market/Addresses";
+import { CpfField } from "@/components/market/ContactFields";
 import { PageTitle, RequireUser, Shell } from "@/components/market/Shell";
 import { Totals } from "@/components/market/Totals";
-import { Field, Notice, Panel, primaryButton, secondaryButton } from "@/components/market/ui";
+import {
+  Field,
+  fieldError,
+  Notice,
+  Panel,
+  primaryButton,
+  secondaryButton,
+} from "@/components/market/ui";
 import { api, money } from "@/lib/api";
 import { useAction, useCart } from "@/lib/market";
 
@@ -49,6 +57,7 @@ function CheckoutView() {
       else void navigate({ to: "/pedido/$id", params: { id: data.id } });
     },
   );
+  const saveCpf = useAction((cpf: string) => api("/conta/dados", { method: "PUT", body: { cpf } }));
   if (error) return <Notice tone="error">{error.message}</Notice>;
   if (place.isSuccess) return <Notice>Pedido criado. Abrindo o pagamento…</Notice>;
   if (!cart) return <p className="text-sm text-muted-foreground">Carregando…</p>;
@@ -124,9 +133,32 @@ function CheckoutView() {
             Aplicar
           </button>
         </form>
+        {cart.coupon_needs_cpf && (
+          <form
+            className="mt-4 space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              saveCpf.mutate(String(new FormData(event.currentTarget).get("cpf")).trim());
+            }}
+          >
+            <CpfField
+              label="CPF"
+              required
+              hint="Só para usar cupom, uma vez por CPF. Fica salvo na sua conta com criptografia."
+              error={saveCpf.error}
+            />
+            {saveCpf.error && !fieldError(saveCpf.error, "cpf") && (
+              <Notice tone="error">{saveCpf.error.message}</Notice>
+            )}
+            <button type="submit" className={secondaryButton} disabled={saveCpf.isPending}>
+              {saveCpf.isPending ? "Salvando…" : "Salvar CPF e usar cupom"}
+            </button>
+          </form>
+        )}
         <button
           type="button"
-          disabled={!ready || place.isPending}
+          // Enquanto o CPF é salvo, o desconto ainda não entrou no total.
+          disabled={!ready || place.isPending || saveCpf.isPending}
           onClick={() => place.mutate(undefined)}
           className={`${primaryButton} mt-5 w-full`}
         >

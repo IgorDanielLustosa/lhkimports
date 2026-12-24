@@ -173,7 +173,7 @@ function CouponForm({ coupon, close }: { coupon: Coupon | null; close: () => voi
         />
         <Field
           label="Limite total de usos"
-          hint="Cada cliente usa o cupom uma única vez."
+          hint="O cupom vale uma vez por cliente e por CPF."
           name="max_uses"
           type="number"
           min={1}

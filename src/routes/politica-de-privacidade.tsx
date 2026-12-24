@@ -34,8 +34,10 @@ function Privacidade() {
             <p className="mt-3">
               Na conta: nome, e-mail e senha, guardada de forma que não pode ser lida, e, se você
               quiser informar, telefone e CPF, que fica criptografado. Na compra: endereço,
-              telefone, produtos e valores. O endereço do pedido é guardado com criptografia. Por
-              segurança, registramos o endereço IP e o navegador usados nos acessos.
+              telefone, produtos e valores. O endereço do pedido é guardado com criptografia. Para
+              usar cupom, pedimos o CPF, para que cada pessoa use cada cupom uma vez; o pedido
+              guarda só um código gerado a partir dele, e não o número. Por segurança, registramos o
+              endereço IP e o navegador usados nos acessos.
             </p>
           </section>
           <section>

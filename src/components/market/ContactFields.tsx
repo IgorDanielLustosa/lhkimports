@@ -33,6 +33,7 @@ export function CpfField({
   error: ApiError | null;
   label: string;
   hint?: string;
+  required?: boolean;
 }) {
   return (
     <Field

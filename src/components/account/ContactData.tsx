@@ -51,7 +51,7 @@ export function ContactData() {
             hint={
               contact.cpf
                 ? `Salvo: ${contact.cpf}. Deixe em branco para manter.`
-                : "Guardado com criptografia."
+                : "Só é preciso para usar cupom. Guardado com criptografia."
             }
             error={save.error}
           />

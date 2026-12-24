@@ -16,6 +16,7 @@ MySQL 8, acessado somente pela API. O esquema completo está em `api/database/mi
 - Preço, custo e estoque ficam na variação. Todo produto tem ao menos uma.
 - O pedido guarda cópia do nome, do preço, do custo e do endereço no momento da compra.
 - O endereço do pedido, o CPF do cliente e os segredos da verificação em duas etapas são criptografados com a `APP_KEY`. Sem ela, não podem ser lidos.
+- `orders.coupon_cpf_hash` é um resumo do CPF que usou o cupom, feito com a `APP_KEY`. Trocar a chave faz os usos anteriores deixarem de ser reconhecidos por CPF.
 - `users.role` é o perfil que vale. O perfil pedido fica em `profile_change_requests` até a ativação. Só `App\Services\ProfileChanges` muda os dois.
 - `profile_change_requests.open_key` é único: o banco impede dois convites abertos para a mesma conta.
 - `contact_confirmations` registra cada código de telefone enviado, sem o código e só com o final do número.

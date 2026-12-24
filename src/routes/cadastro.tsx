@@ -64,7 +64,7 @@ function Cadastro() {
               <PhoneField label="Telefone com DDD (opcional)" error={register.error} />
               <CpfField
                 label="CPF (opcional)"
-                hint="Guardado com criptografia."
+                hint="Só é preciso para usar cupom. Guardado com criptografia."
                 error={register.error}
               />
               <Field

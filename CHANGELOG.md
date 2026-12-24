@@ -1,5 +1,12 @@
 # Histórico de mudanças
 
+## 2026-12-24: cupom exige CPF e vale uma vez por CPF
+
+- Quem usa cupom informa o CPF, no próprio fechamento da compra. Comprar sem cupom continua sem CPF.
+- O mesmo CPF não usa o cupom de novo por outra conta. Pedido cancelado devolve o uso.
+- Contas da equipe não usam cupom.
+- O pedido guarda só um resumo do CPF, feito com a chave do servidor. Coluna nova em `orders`: `coupon_cpf_hash`.
+
 ## 2026-12-24: a tela não fica mais ampliada no iPhone
 
 - Em telas de toque, a letra dos campos passa a ter 16px. Com menos que isso, o iPhone amplia a página ao tocar no campo e ela continua cortada nas telas seguintes.

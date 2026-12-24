@@ -50,6 +50,40 @@ class AuthTest extends TestCase
         Notification::assertSentTo($user, Aviso::class);
     }
 
+    public function test_cadastro_nao_serve_para_disparar_emails(): void
+    {
+        $user = User::factory()->create();
+        $send = fn (string $email, string $ip) => $this->withServerVariables(['REMOTE_ADDR' => $ip])->postJson('/v1/cadastro',
+            ['name' => 'Ana', 'email' => $email, 'password' => 'uma-senha-bem-longa', 'password_confirmation' => 'uma-senha-bem-longa']);
+
+        // O mesmo e-mail, de vários endereços: a resposta não muda, mas o aviso para em três por dia.
+        foreach (range(1, 8) as $n) {
+            $send($user->email, "10.0.1.{$n}")->assertCreated();
+        }
+        $this->assertCount(3, Notification::sent($user, Aviso::class));
+
+        // E-mails diferentes, do mesmo endereço: vinte por hora.
+        foreach (range(1, 20) as $n) {
+            $this->travel(7)->seconds();
+            $send("novo{$n}@example.com", '10.0.2.1')->assertCreated();
+        }
+        $this->travel(7)->seconds();
+        $send('novo21@example.com', '10.0.2.1')->assertTooManyRequests();
+        $this->assertDatabaseMissing('users', ['email' => 'novo21@example.com']);
+        $this->travel(61)->minutes();
+        $send('novo21@example.com', '10.0.2.1')->assertCreated();
+    }
+
+    public function test_recuperacao_de_senha_tem_limite_por_conta(): void
+    {
+        $user = User::factory()->create();
+        foreach (range(1, 8) as $n) {
+            $this->travel(61)->seconds();
+            $this->withServerVariables(['REMOTE_ADDR' => "10.0.3.{$n}"])->postJson('/v1/senha/esqueci', ['email' => $user->email])->assertOk();
+        }
+        $this->assertCount(5, Notification::sent($user, RedefinirSenha::class));
+    }
+
     public function test_senha_curta_e_recusada(): void
     {
         $this->postJson('/v1/cadastro', ['name' => 'Ana', 'email' => 'a@example.com', 'password' => 'curta', 'password_confirmation' => 'curta'])

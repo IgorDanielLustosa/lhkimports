@@ -11,7 +11,7 @@ Referência obrigatória para todo módulo. Base: OWASP ASVS 5.0 nível 2, OWASP
 5. Logs não recebem senha, token, CPF, endereço, telefone ou cartão.
 6. Operações de estoque e dinheiro usam transação, bloqueio de linha e idempotência.
 7. Valores monetários são inteiros em centavos. Movimentações não são editadas; correções geram nova movimentação.
-8. Pagamento só é confirmado por webhook com assinatura, valor, moeda e pedido validados. CVV e número de cartão nunca são armazenados.
+8. Pagamento só é confirmado depois de consultado no Mercado Pago, com valor, moeda e pedido validados. O aviso recebido precisa ter assinatura válida. CVV e número de cartão nunca são armazenados.
 9. Uploads são reprocessados, convertidos para WebP e recebem nome aleatório. O arquivo original não é guardado; a foto convertida é pública.
 10. Contas privilegiadas exigem MFA e reautenticação em ações críticas.
 
@@ -23,7 +23,10 @@ Referência obrigatória para todo módulo. Base: OWASP ASVS 5.0 nível 2, OWASP
 | CORS restrito ao site                                                             | Implementado                                                                               | `ApiBaseTest`                       |
 | Limite de requisições                                                             | Implementado, geral                                                                        | `ApiBaseTest`                       |
 | Erros sem detalhes internos                                                       | Implementado                                                                               | `ApiBaseTest`                       |
-| Cabeçalhos de segurança                                                           | Implementados; CSP do site ainda não restringe scripts                                     | testes do site e da API             |
+| Cabeçalhos de segurança                                                           | Implementados; no site só roda script com o número sorteado para a página                  | testes do site e da API             |
+| Sessão presa ao endereço da loja                                                  | Implementado: cookie `__Host-`; a equipe entra de novo a cada 12 horas                     | `AuthTest`, testes do site          |
+| Troca das chaves de pagamento                                                     | Implementado: senha recente, código do aplicativo e aviso por e-mail                       | `MercadoPagoTest`                   |
+| Pagamento com aviso perdido                                                       | Implementado: consulta o Mercado Pago antes de cancelar                                    | `MercadoPagoTest`                   |
 | Comandos destrutivos bloqueados em produção                                       | Implementado, sem teste                                                                    | `AppServiceProvider`                |
 | Auditoria de dependências e testes no CI                                          | Implementado                                                                               | `.github/workflows/ci.yml`          |
 | Login, confirmação de e-mail, recuperação, MFA                                    | Implementado                                                                               | `AuthTest`                          |

@@ -31,6 +31,11 @@ class SimulatedGateway implements PaymentGateway
             method: 'pix', rawStatus: 'approved', refunds: $refunds);
     }
 
+    public function paymentsOf(Order $order): array
+    {
+        return [];
+    }
+
     public function refund(string $paymentId, int $amountCents, bool $total, string $idempotencyKey): ProviderRefund
     {
         return new ProviderRefund('sim-'.$idempotencyKey, 'pendente', $amountCents, 'in_process');

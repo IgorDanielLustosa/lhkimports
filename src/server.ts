@@ -3,7 +3,7 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { API_ORIGIN } from "./lib/api";
 import { renderErrorPage } from "./lib/error-page";
-import { withSecurityHeaders } from "./lib/security-headers";
+import { NONCE_HEADER, withSecurityHeaders } from "./lib/security-headers";
 import { proxyApi } from "./lib/server-proxy";
 
 type ServerEntry = {
@@ -47,14 +47,25 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/** Monta a requisição de novo: a da hospedagem não aceita cópia direta nem troca de cabeçalho. */
+function withNonce(request: Request, nonce: string): Request {
+  const headers = new Headers(request.headers);
+  headers.set(NONCE_HEADER, nonce);
+  const { method, signal } = request;
+  const body = method === "GET" || method === "HEAD" ? null : request.body;
+  const init: RequestInit & { duplex: "half" } = { method, headers, body, signal, duplex: "half" };
+  return new Request(request.url, init);
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const nonce = crypto.randomUUID().replaceAll("-", "");
     try {
       const proxied = await proxyApi(request, API_ORIGIN, process.env["API_PROXY_KEY"]);
       if (proxied) return proxied;
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response));
+      const response = await handler.fetch(withNonce(request, nonce), env, ctx);
+      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), nonce);
     } catch (error) {
       console.error(error);
       return withSecurityHeaders(
@@ -62,6 +73,7 @@ export default {
           status: 500,
           headers: { "content-type": "text/html; charset=utf-8" },
         }),
+        nonce,
       );
     }
   },

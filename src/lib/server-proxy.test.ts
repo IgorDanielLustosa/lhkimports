@@ -69,3 +69,15 @@ test("API fora do ar e arquivo grande dão erros claros", async () => {
   const big = { method: "POST", body: new Uint8Array(9 * 1024 * 1024) };
   expect((await send("/api/v1/admin/banners", big))?.status).toBe(413);
 });
+
+test("apaga os cookies antigos, que valiam para todos os subdomínios", async () => {
+  fake(() => new Response("{}", { headers: { "set-cookie": "__Host-lhk-sessao=novo; Path=/" } }));
+  const old = await send("/api/v1/eu", {
+    headers: { cookie: "lhk-imports-session=velho; XSRF-TOKEN=velho" },
+  });
+  const cookies = old?.headers.getSetCookie() ?? [];
+  expect(cookies).toHaveLength(3);
+  expect(cookies[1]).toMatch(/^lhk-imports-session=; Domain=lhkimports\.com\.br; .*Max-Age=0/);
+  const fresh = await send("/api/v1/eu", { headers: { cookie: "__Host-lhk-sessao=novo" } });
+  expect(fresh?.headers.getSetCookie()).toHaveLength(1);
+});

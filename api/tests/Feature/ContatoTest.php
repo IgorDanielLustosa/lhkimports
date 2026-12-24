@@ -113,7 +113,7 @@ class ContatoTest extends TestCase
 
             return true;
         });
-        $this->postJson('/v1/email/confirmar', ['email' => 'ana@example.com', 'code' => $code])->assertOk();
+        $this->postJson('/v1/email/confirmar', ['email' => 'ana@example.com', 'code' => $code, 'password' => $data['password']])->assertOk();
         // Com só o e-mail confirmado a conta já compra.
         $this->actingAs($user->refresh())->getJson('/v1/carrinho')->assertOk();
         $this->getJson('/v1/conta/dados')->assertOk()->assertJsonPath('data.channels', [])->assertJsonPath('data.cpf', '***.***.*47-25');

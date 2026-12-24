@@ -9,6 +9,7 @@ use App\Models\Brand;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Review;
+use App\Models\ShippingMethod;
 use App\Models\User;
 use App\Services\Refunds;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -217,6 +218,22 @@ class LojaTest extends TestCase
         $this->actingAs($order->user)->postJson("/v1/pedidos/{$order->id}/cancelar")->assertOk();
         $this->assertSame(0, Coupon::value('uses'));
         $this->actingAs($second)->postJson('/v1/pedidos', $body)->assertCreated();
+    }
+
+    public function test_cupom_pode_ter_limite_por_cliente(): void
+    {
+        $this->actingAs($this->staff(Role::Gerente))->postJson('/v1/admin/cupons', ['code' => 'UMA', 'type' => 'valor', 'value' => 100, 'max_uses_per_customer' => 1])->assertCreated();
+        $variant = $this->makeVariant();
+        $user = $this->customer();
+        $order = $this->placeOrder($user, [$variant->id => 1], 'UMA');
+        $this->putJson('/v1/carrinho', ['variant_id' => $variant->id, 'quantity' => 1]);
+        $this->getJson('/v1/carrinho?cupom=UMA')->assertJsonPath('data.discount_cents', 0)->assertJsonPath('data.coupon_error', 'Você já usou este cupom o máximo de vezes.');
+        $this->postJson('/v1/pedidos', ['address_id' => $user->addresses()->first()->id, 'shipping_id' => ShippingMethod::first()->id, 'coupon' => 'UMA',
+            'idempotency_key' => (string) Str::uuid(), 'total_cents' => 5900])->assertJsonValidationErrors('cupom');
+        // Cancelar devolve o uso, e outro cliente não é afetado.
+        $this->postJson("/v1/pedidos/{$order->id}/cancelar")->assertOk();
+        $this->getJson('/v1/carrinho?cupom=UMA')->assertJsonPath('data.discount_cents', 100);
+        $this->placeOrder($this->customer(), [$variant->id => 1], 'UMA');
     }
 
     public function test_entrega_respeita_estado_e_frete_gratis(): void

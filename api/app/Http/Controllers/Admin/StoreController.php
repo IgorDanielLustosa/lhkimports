@@ -37,6 +37,7 @@ class StoreController extends Controller
             'value' => ['required_unless:type,frete', 'nullable', 'integer', 'min:1', $request->input('type') === 'percentual' ? 'max:90' : 'max:100000000'],
             'min_items_cents' => ['nullable', 'integer', 'min:0', 'max:100000000'],
             'max_uses' => ['nullable', 'integer', 'min:1', 'max:1000000'],
+            'max_uses_per_customer' => ['nullable', 'integer', 'min:1', 'max:1000000'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date'],
             'active' => ['boolean'],

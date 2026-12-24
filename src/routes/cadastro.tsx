@@ -16,7 +16,8 @@ export const Route = createFileRoute("/cadastro")({
 
 function Cadastro() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  // Só na memória desta página, até o código ser confirmado.
+  const [account, setAccount] = useState({ email: "", password: "" });
   const register = useAction((body: unknown) =>
     api<{ message: string }>("/cadastro", { method: "POST", body }),
   );
@@ -28,7 +29,8 @@ function Cadastro() {
         <Panel>
           {register.data ? (
             <VerifyEmail
-              email={email}
+              email={account.email}
+              password={account.password}
               onDone={() => void navigate({ to: "/entrar", search: { verificado: 1 } })}
             />
           ) : (
@@ -37,7 +39,10 @@ function Cadastro() {
               onSubmit={(event) => {
                 event.preventDefault();
                 const data = new FormData(event.currentTarget);
-                setEmail(String(data.get("email")).trim());
+                setAccount({
+                  email: String(data.get("email")).trim(),
+                  password: String(data.get("password")),
+                });
                 register.mutate(Object.fromEntries(data));
               }}
             >

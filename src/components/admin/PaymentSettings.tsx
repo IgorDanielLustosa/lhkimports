@@ -48,6 +48,7 @@ export function PaymentSettings() {
                 body: {
                   token: String(data.get("token")).trim(),
                   webhook_secret: String(data.get("webhook_secret")).trim(),
+                  code: String(data.get("code")).trim(),
                 },
               },
               { onSuccess: () => form.reset() },
@@ -77,6 +78,16 @@ export function PaymentSettings() {
             required={!current.has_secret}
             hint={current.has_secret ? `Salva. ${keep}` : "Aparece ao cadastrar o webhook."}
             error={fieldError(command.error, "webhook_secret")}
+          />
+          <Field
+            label="Código do aplicativo autenticador"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={20}
+            required
+            hint="Protege a conta que recebe as vendas. O Dono e o Administrador do sistema recebem um aviso por e-mail."
+            error={fieldError(command.error, "code")}
           />
           {!problems && <Failure error={command.error} />}
           {command.isSuccess && (

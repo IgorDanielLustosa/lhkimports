@@ -46,8 +46,67 @@ class AuthTest extends TestCase
         $user = User::first();
         $this->assertSame(Role::Cliente, $user->role);
         $this->assertFalse($user->hasVerifiedEmail());
-        Notification::assertSentTo($user, CodigoEmail::class);
+        Notification::assertSentToTimes($user, CodigoEmail::class, 2);
+        Notification::assertNotSentTo($user, Aviso::class);
+
+        // Depois de confirmada, quem tentar de novo não muda nada e o dono recebe um aviso.
+        $user->markEmailAsVerified();
+        $third = $this->postJson('/v1/cadastro', ['password' => 'outra-senha-bem-longa', 'password_confirmation' => 'outra-senha-bem-longa'] + $data)->assertCreated();
+        $this->assertSame($first->json(), $third->json());
+        $this->assertTrue(Hash::check(self::PASSWORD, $user->refresh()->password));
         Notification::assertSentTo($user, Aviso::class);
+    }
+
+    public function test_cadastro_feito_por_outra_pessoa_nao_deixa_a_senha_dela(): void
+    {
+        $owner = ['name' => 'Dona', 'email' => 'dona@example.com', 'password' => 'senha-da-dona-da-conta', 'password_confirmation' => 'senha-da-dona-da-conta'];
+        $thief = ['name' => 'Outro', 'password' => 'senha-de-outra-pessoa', 'password_confirmation' => 'senha-de-outra-pessoa', 'phone' => '61999991234'] + $owner;
+        // O outro cadastra antes e também depois da dona.
+        foreach ([$thief, $owner, $thief] as $data) {
+            $this->postJson('/v1/cadastro', $data)->assertCreated();
+        }
+        $user = User::firstWhere('email', 'dona@example.com');
+        $code = $this->sentCode($user);
+        $this->postJson('/v1/email/confirmar', ['email' => $owner['email'], 'code' => $code])->assertJsonValidationErrors('code');
+        $this->postJson('/v1/email/confirmar', ['email' => $owner['email'], 'code' => $code, 'password' => $owner['password']])->assertOk();
+
+        $this->assertNull($user->refresh()->phone);
+        $this->postJson('/v1/entrar', ['email' => $owner['email'], 'password' => $thief['password']])->assertUnprocessable();
+        $this->postJson('/v1/entrar', ['email' => $owner['email'], 'password' => $owner['password']])->assertOk();
+    }
+
+    public function test_estranho_nao_bloqueia_quem_ja_usa_a_conta(): void
+    {
+        $user = $this->user();
+        $login = fn (string $password, string $ip) => $this->withServerVariables(['REMOTE_ADDR' => $ip])->postJson('/v1/entrar', ['email' => $user->email, 'password' => $password]);
+        $device = $login(self::PASSWORD, '10.0.5.1')->assertOk()->getCookie('lhk_aparelho', false)->getValue();
+        $this->app['auth']->forgetGuards();
+        foreach (range(1, 32) as $n) {
+            $login('errada', '10.0.6.'.($n % 10));
+        }
+        $login(self::PASSWORD, '10.0.5.2')->assertTooManyRequests();
+        $this->withCredentials()->withUnencryptedCookie('lhk_aparelho', 'inventado');
+        $login(self::PASSWORD, '10.0.5.3')->assertTooManyRequests();
+        $this->withUnencryptedCookie('lhk_aparelho', $device);
+        $login(self::PASSWORD, '10.0.5.4')->assertOk();
+        // O aparelho conhecido também tem limite.
+        foreach (range(1, 30) as $n) {
+            $login('errada', '10.0.7.'.($n % 10));
+        }
+        $login(self::PASSWORD, '10.0.5.5')->assertTooManyRequests();
+    }
+
+    public function test_equipe_entra_de_novo_a_cada_doze_horas(): void
+    {
+        $this->actingAs($this->staff(Role::Gerente))->getJson('/v1/admin/pedidos')->assertOk();
+        $this->travel(11)->hours();
+        $this->getJson('/v1/admin/pedidos')->assertOk();
+        $this->travel(2)->hours();
+        $this->getJson('/v1/admin/pedidos')->assertUnauthorized();
+
+        $this->actingAs($this->customer())->getJson('/v1/eu')->assertOk();
+        $this->travel(13)->hours();
+        $this->getJson('/v1/eu')->assertOk();
     }
 
     public function test_cadastro_nao_serve_para_disparar_emails(): void

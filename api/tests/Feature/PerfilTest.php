@@ -504,7 +504,8 @@ class PerfilTest extends TestCase
         app(ProfileChanges::class)->expireOverdue();
         $this->assertDatabaseHas('profile_change_requests', ['user_id' => $person->id, 'status' => 'expired', 'open_key' => null, 'token_hash' => null]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'perfil.expirado', 'subject_id' => $person->id]);
-        // Vencido pode ser reenviado.
+        // Vencido pode ser reenviado. Dois dias depois, a equipe já entrou de novo.
+        $this->app['session']->flush();
         $this->actingAs($this->master)->confirmedPassword()->postJson('/v1/admin/alteracoes-de-perfil/'.$this->request($person)->id.'/reenviar')->assertOk();
         $this->complete($person);
     }

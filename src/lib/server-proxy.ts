@@ -22,6 +22,12 @@ const RESPONSE_HEADERS = [
   "location",
   "retry-after",
 ];
+/** Cookies que valiam para todos os subdomínios. São apagados para não confundir com os novos. */
+const OLD_SESSION = "lhk-imports-session";
+const OLD_COOKIES = [OLD_SESSION, "XSRF-TOKEN"].map(
+  (name) => `${name}=; Domain=lhkimports.com.br; Path=/; Max-Age=0; Secure; SameSite=Lax`,
+);
+
 /** As fotos têm até 5 MB; o resto são formulários pequenos. */
 const MAX_BODY = 8 * 1024 * 1024;
 
@@ -79,6 +85,8 @@ export async function proxyApi(
       if (value !== null) result.set(name, value);
     }
     for (const cookie of response.headers.getSetCookie()) result.append("set-cookie", cookie);
+    if (request.headers.get("cookie")?.includes(`${OLD_SESSION}=`))
+      for (const cookie of OLD_COOKIES) result.append("set-cookie", cookie);
     // O nome da foto é único: uma foto nova sempre tem outro endereço.
     if (path.startsWith("/storage/") && response.ok)
       result.set("cache-control", "public, max-age=604800");

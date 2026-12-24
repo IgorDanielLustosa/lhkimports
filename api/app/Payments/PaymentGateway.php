@@ -13,6 +13,13 @@ interface PaymentGateway
 
     public function find(string $paymentId): ProviderPayment;
 
+    /**
+     * Pagamentos feitos para um pedido, mesmo que nenhum aviso tenha chegado.
+     *
+     * @return list<string> identificadores para consultar com find()
+     */
+    public function paymentsOf(Order $order): array;
+
     /** Pede a devolução. A resposta é só o aceite: quem confirma é find(). */
     public function refund(string $paymentId, int $amountCents, bool $total, string $idempotencyKey): ProviderRefund;
 }

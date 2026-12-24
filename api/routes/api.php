@@ -41,7 +41,7 @@ Route::prefix('v1')->group(function (): void {
 
     Route::post('/perfil/convite', [ProfileActivationController::class, 'preview'])->middleware('throttle:perfil');
 
-    Route::middleware(['auth:sanctum', 'ativo'])->group(function (): void {
+    Route::middleware(['auth:sanctum', 'ativo', 'sessao'])->group(function (): void {
         Route::get('/eu', [AuthController::class, 'me']);
         Route::post('/sair', [AuthController::class, 'logout']);
 
@@ -137,7 +137,8 @@ Route::prefix('v1')->group(function (): void {
 
                 Route::controller(Admin\PaymentSettingsController::class)->middleware('permissao:pagamentos.configurar')->group(function (): void {
                     Route::get('/pagamentos', 'show');
-                    Route::put('/pagamentos', 'update')->middleware(['throttle:sensivel', 'password.confirm']);
+                    // Senha digitada há no máximo 15 minutos.
+                    Route::put('/pagamentos', 'update')->middleware(['throttle:sensivel', 'password.confirm:,900']);
                 });
 
                 Route::prefix('contato')->controller(Admin\ContactSettingsController::class)->middleware('permissao:contato.configurar')

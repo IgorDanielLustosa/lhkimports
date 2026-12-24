@@ -3,10 +3,22 @@ import { useAction } from "@/lib/market";
 import { Field, fieldError, Notice, primaryButton, secondaryButton } from "./ui";
 
 /** Confirma a conta com o código enviado por e-mail. */
-export function VerifyEmail({ email, onDone }: { email: string; onDone?: () => void }) {
+export function VerifyEmail({
+  email,
+  password,
+  onDone,
+}: {
+  email: string;
+  /** Logo após o cadastro, ainda sem sessão: prova que quem confirma é quem criou a senha. */
+  password?: string;
+  onDone?: () => void;
+}) {
   const confirm = useAction(
     (code: string) =>
-      api<{ message: string }>("/email/confirmar", { method: "POST", body: { email, code } }),
+      api<{ message: string }>("/email/confirmar", {
+        method: "POST",
+        body: { email, code, password },
+      }),
     onDone,
   );
   const resend = useAction(() =>

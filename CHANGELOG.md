@@ -4,6 +4,15 @@
 
 - Cada cliente pode ter até 3 pedidos esperando pagamento e 6 sem pagamento em 24 horas.
 - O cadastro e a recuperação de senha têm limite de e-mails por pessoa e por endereço de internet.
+- Antes de cancelar por falta de pagamento, a loja consulta o Mercado Pago. Se o aviso se perdeu, o pedido é confirmado. Sem resposta, espera até uma hora.
+- Trocar as chaves do Mercado Pago exige senha digitada há no máximo 15 minutos e o código do aplicativo. O Administrador do sistema e o Dono recebem um e-mail.
+- Quem confirma o e-mail do cadastro define a senha da conta. Um cadastro feito antes por outra pessoa não vale.
+- Tentativas de estranhos não bloqueiam mais quem já entrou naquele aparelho.
+- O site só roda scripts com o número sorteado para cada página.
+- O cookie da sessão vale só para o endereço da loja. Todos entram de novo uma vez depois da publicação.
+- Contas da equipe entram de novo a cada 12 horas.
+- Cupom pode ter limite de usos por cliente. Vazio continua sem limite. Coluna nova em `coupons`: `max_uses_per_customer`.
+- As ferramentas dos testes automáticos ficam presas a uma versão exata, a API não informa a versão do PHP e o HTTPS obrigatório passa de 30 dias para um ano.
 
 ## 2026-12-22: e-mails com a logo e o nome
 
